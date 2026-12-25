@@ -1,3 +1,4 @@
+import { Palette as StdPalette } from "std-widgets.slint";
 import { Th, Icons, H, B, P, Px, Pic, Btn, Block, Tip, Menu, Notice, Progress, Choice, MenuEntry } from "widgets.slint";
 export { Th, Icons, Tip, Menu }
 import { App, Act, Ed, Ex, Lib, Cfg } from "state.slint";
@@ -110,7 +111,10 @@ export component Main inherits Window {
     property <length> ch: root.height - root.top;
     changed cw => { App.w = self.cw; }
     changed ch => { App.h = self.ch; }
-    init => { App.w = self.cw; App.h = self.ch; }
+    // La insignia de Slint sigue la paleta de serie: hay que decirle si el tema es claro.
+    property <bool> dark: Th.bg.to-hsv().value < 0.5;
+    changed dark => { StdPalette.color-scheme = self.dark ? ColorScheme.dark : ColorScheme.light; }
+    init => { App.w = self.cw; App.h = self.ch; StdPalette.color-scheme = self.dark ? ColorScheme.dark : ColorScheme.light; }
     property <string> watch: App.dialog + (Menu.open ? "m" : "");
     changed watch => { if (self.watch == "") { keys.focus(); } }
 

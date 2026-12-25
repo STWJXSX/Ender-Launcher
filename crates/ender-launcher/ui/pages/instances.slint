@@ -59,7 +59,7 @@ export component InstancesPage inherits VerticalLayout {
                             B { text: r.line; color: Th.dim; font-size: 13px; }
                         }
                         if r.running : H { text: @tr("En ejecución"); color: Th.ok; }
-                        if r.slot > 0 && App.w > 760px : VerticalLayout { alignment: center; Rectangle { width: 24px; height: 24px; background: Th.line; H { text: r.slot; color: Th.dim; } } }
+                        if r.slot > 0 && App.w > 760px : VerticalLayout { alignment: center; Rectangle { width: 24px; height: 24px; background: Th.line; Rectangle { x: 2px; y: 2px; width: 20px; height: 20px; background: Th.bg; } H { text: r.slot; color: Th.dim; } } }
                         if App.w > 700px : B { width: 110px; text: r.last; color: Th.dim; font-size: 13px; horizontal-alignment: right; }
                         if Cfg.playtime : B { width: 90px; text: r.time; color: Th.dim; font-size: 13px; horizontal-alignment: right; }
                         VerticalLayout { alignment: center; Btn { width: 36px; height: 32px; icon: r.running ? Icons.stop : Icons.play; kind: r.running ? "normal" : "action"; tip: r.running ? @tr("Detener") : r.ready ? @tr("Jugar") : @tr("Instalar y jugar"); clicked => { Act.act(r.running ? "stop" : "play", r.id, ""); } } }
