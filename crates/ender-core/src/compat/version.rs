@@ -36,7 +36,7 @@ impl Sem {
     fn at(&self, i: usize) -> u64 {
         self.n.get(i).copied().unwrap_or(0)
     }
-    pub fn cmp(&self, o: &Sem) -> Ordering {
+    pub fn order(&self, o: &Sem) -> Ordering {
         for i in 0..self.n.len().max(o.n.len()) {
             match self.at(i).cmp(&o.at(i)) {
                 Ordering::Equal => {}
@@ -87,8 +87,8 @@ fn fabric_pred(p: &str, v: &str, sem: Option<&Sem>, bare_caret: bool) -> Check {
         return yes(fix.iter().enumerate().all(|(i, x)| sem.at(i) == *x));
     }
     let Some(r) = Sem::parse(rest) else { return Check::Unknown };
-    let o = sem.cmp(&r);
-    let below = |n: Vec<u64>| sem.cmp(&Sem { n, pre: Some(String::new()) }) == Ordering::Less;
+    let o = sem.order(&r);
+    let below = |n: Vec<u64>| sem.order(&Sem { n, pre: Some(String::new()) }) == Ordering::Less;
     yes(match op {
         ">=" => o != Ordering::Less,
         "<=" => o != Ordering::Greater,
@@ -247,7 +247,7 @@ impl Req {
 /// Orden para elegir "la más nueva" sin saber el formato.
 pub fn newest(a: &str, b: &str) -> Ordering {
     match (Sem::parse(a), Sem::parse(b)) {
-        (Some(x), Some(y)) => x.cmp(&y),
+        (Some(x), Some(y)) => x.order(&y),
         _ => maven_cmp(a, b),
     }
 }

@@ -42,7 +42,7 @@ fn hill(x: i32, base: i32, amp: f32, f: f32, ph: f32) -> i32 {
     let x = x as f32;
     base - (amp * ((x * f + ph).sin() + 0.5 * (x * f * 2.3 + ph * 1.7).sin())) as i32
 }
-fn ridge(im: &mut Img, base: i32, amp: f32, f: f32, ph: f32, step: i32, c: &str, top: &str) {
+fn ridge(im: &mut Img, base: i32, amp: f32, f: f32, ph: f32, step: i32, [c, top]: [&str; 2]) {
     for x in 0..W {
         let y = hill(x / step * step, base, amp, f, ph);
         rect(im, x, y, x, H - 1, hex(c));
@@ -141,8 +141,8 @@ fn overworld(night: bool) -> Out {
         cloud(&mut im, o + x, y + yy, w, cl);
     }
     let (a, b, c) = if night { (["1d2747", "24305a"], ["1a2f3a", "21404a"], ["2f5a35", "24462b"]) } else { (["7fa9c9", "93bbd8"], ["5f9a6a", "74b07c"], ["86c254", "5f9a3c"]) };
-    ridge(&mut im, y + 74, 14.0, 0.021, 0.6, 4, a[0], a[1]);
-    ridge(&mut im, y + 88, 9.0, 0.032, 2.4, 3, b[0], b[1]);
+    ridge(&mut im, y + 74, 14.0, 0.021, 0.6, 4, [a[0], a[1]]);
+    ridge(&mut im, y + 88, 9.0, 0.032, 2.4, 3, [b[0], b[1]]);
     let line = |x: i32| hill(x / 6 * 6, y + 100, 5.0, 0.026, 4.2);
     let body = if night { ["3f3226", "33343f", "4b3d2e"] } else { ["84603c", "7f7f88", "9c7148"] };
     ground(&mut im, &mut r, line, c, body, 13);
@@ -185,7 +185,7 @@ fn nether() -> Out {
     let (mut im, mut sp) = sky("260d0f");
     let mut r = Rng::new(43);
     let (o, y) = (OX, OY);
-    ridge(&mut im, y + 54, 20.0, 0.017, 1.2, 5, "35131a", "431a20");
+    ridge(&mut im, y + 54, 20.0, 0.017, 1.2, 5, ["35131a", "431a20"]);
     // Techo con estalactitas y piedra brillante.
     for x in 0..W {
         let d = hill(x / 5 * 5, 40 + OY / 2, 12.0, 0.05, 0.3) - 24;
@@ -345,7 +345,7 @@ fn ocean() -> Out {
             }
         }
     }
-    ridge(&mut im, y + 78, 10.0, 0.024, 0.9, 5, "143a5c", "1a4a70");
+    ridge(&mut im, y + 78, 10.0, 0.024, 0.9, 5, ["143a5c", "1a4a70"]);
     // Templo de prismarina.
     let (tx, ty) = (o + 178, y + 100);
     for s in 0..4 {

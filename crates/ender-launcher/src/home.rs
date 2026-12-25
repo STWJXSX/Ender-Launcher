@@ -88,6 +88,8 @@ fn summary(p: &[compat::Problem], mods: usize) -> Sum {
     Sum { mods, errors: p.iter().filter(|p| p.level == Level::Error).map(|p| p.title.clone()).collect(), warnings: p.iter().filter(|p| p.level == Level::Warning).count() }
 }
 
+type Then = Box<dyn FnOnce(&Rc<Ui>)>;
+
 impl Ui {
     pub fn inst(&self, id: &str) -> Option<Instance> {
         self.home.borrow().insts.iter().find(|i| i.id == id).cloned()
@@ -782,7 +784,7 @@ impl Ui {
         a.set_face(to_image(&skin::face(&skin::load(&self.ctx, &skin))));
     }
     pub fn ask_profile(self: &Rc<Self>, then: impl FnOnce(&Rc<Ui>) + 'static) {
-        fn run(u: &Rc<Ui>, then: Box<dyn FnOnce(&Rc<Ui>)>) {
+        fn run(u: &Rc<Ui>, then: Then) {
             let mut a = auth::Accounts::load(&u.ctx);
             let n = u.field();
             let r = a.add(&n).and_then(|()| {
@@ -798,7 +800,7 @@ impl Ui {
                 Err(e) => u.again(&e, move |u| run(u, then)),
             }
         }
-        let then: Box<dyn FnOnce(&Rc<Ui>)> = Box::new(then);
+        let then: Then = Box::new(then);
         self.prompt(t!("Añadir perfil", "Add profile"), t!("De 3 a 16 letras, números o _. Es local: no necesita cuenta.", "3 to 16 letters, numbers or _. It's local: no account needed."), t!("Nombre de jugador", "Player name"), "", &t!("Añadir", "Add"), move |u| run(u, then));
     }
     pub fn profile_menu(self: &Rc<Self>, at: &str) {

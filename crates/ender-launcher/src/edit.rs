@@ -210,7 +210,7 @@ impl Ui {
         e.set_jvm(s(o.jvm_args.clone().unwrap_or_else(|| cfg.game.jvm_args.clone()).trim()));
         e.set_jvm_own(o.jvm_args.is_some());
         e.set_gc(s(if o.gc.is_empty() { "auto" } else { &o.gc }));
-        let win = o.window.clone().unwrap_or(instance::Window { width: cfg.game.width, height: cfg.game.height, fullscreen: cfg.game.fullscreen });
+        let win = o.window.unwrap_or(instance::Window { width: cfg.game.width, height: cfg.game.height, fullscreen: cfg.game.fullscreen });
         e.set_width(win.width as i32);
         e.set_height(win.height as i32);
         e.set_fullscreen(win.fullscreen);

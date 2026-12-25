@@ -33,17 +33,17 @@ impl Rng {
     pub fn new(s: u64) -> Self {
         Rng(s.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1)
     }
-    pub fn next(&mut self) -> u32 {
+    pub fn roll(&mut self) -> u32 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
         (self.0 >> 24) as u32
     }
     pub fn below(&mut self, n: i32) -> i32 {
-        (self.next() % n.max(1) as u32) as i32
+        (self.roll() % n.max(1) as u32) as i32
     }
     pub fn chance(&mut self, p: f32) -> bool {
-        (self.next() % 10_000) as f32 / 10_000.0 < p
+        (self.roll() % 10_000) as f32 / 10_000.0 < p
     }
     pub fn pick<T: Copy>(&mut self, v: &[T]) -> T {
         v[self.below(v.len() as i32) as usize]

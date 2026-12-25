@@ -48,7 +48,7 @@ pub struct Look {
     pub reading_font: bool,
     pub system_titlebar: bool,
 }
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Default)]
 #[serde(default)]
 pub struct Game {
     /// 0 = automática
@@ -106,11 +106,6 @@ impl Default for Look {
             reading_font: false,
             system_titlebar: false,
         }
-    }
-}
-impl Default for Game {
-    fn default() -> Self {
-        Game { memory_mb: 0, java_path: String::new(), jvm_args: String::new(), width: 0, height: 0, fullscreen: false, show_snapshots: false, show_old: false }
     }
 }
 impl Default for Downloads {

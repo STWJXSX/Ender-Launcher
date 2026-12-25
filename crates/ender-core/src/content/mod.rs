@@ -248,6 +248,7 @@ pub async fn store(ctx: &Ctx, v: &Version, p: &Progress) -> Result<PathBuf> {
     Ok(path)
 }
 /// Recursos, shaders y datapacks: sin dependencias que resolver.
+#[allow(clippy::too_many_arguments)]
 pub async fn install_simple(ctx: &Ctx, i: &Instance, kind: Kind, world: &str, v: &Version, title: &str, icon: &str, p: &Progress) -> Result<()> {
     let src = store(ctx, v, p).await?;
     let f = v.file()?;

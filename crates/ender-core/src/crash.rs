@@ -80,6 +80,10 @@ pub fn analyze(ctx: &Ctx, i: &Instance) -> Report {
             }
         }
     }
+    // Fabric llama «incompatible» también a lo que falta: si se sabe qué falta, sobra.
+    if causes.iter().any(|c| c.id == "missing-dep") {
+        causes.retain(|c| c.id != "incompatible");
+    }
     for c in causes.iter_mut().filter(|c| c.fix == "mod") {
         // Se busca el mod por su id, su nombre o su fichero de mixins.
         let hay = c.title.to_lowercase();
@@ -187,6 +191,8 @@ mod tests {
             ("java.lang.OutOfMemoryError: Java heap space", "memory"),
             ("java.lang.UnsupportedClassVersionError: x has been compiled by a more recent version", "java"),
             ("\t - Install fabric-api, any version.", "missing-dep"),
+            ("Immediate reason: [HARD_DEP_NO_CANDIDATE jei 19.76 {depends mezz_config @ [>=0.6.10]}]", "missing-dep"),
+            ("# Problematic frame:\n# C  [libgallium-26.so+0x1]", "gpu"),
             ("Mixin apply for mod sodium failed sodium.mixins.json:X", "mixin"),
             ("Unrecognized VM option 'UseFoo'", "jvm-args"),
             ("java.util.zip.ZipException: zip END header not found", "corrupt"),
@@ -198,7 +204,8 @@ mod tests {
             let m = match_rules(text);
             assert!(m.iter().any(|r| r.0 == id), "{text}: {m:?}");
         }
-        assert!(match_rules("todo bien").is_empty());
+        assert!(match_rules("todo bien\n7f00 /usr/lib/libgallium-26.so").is_empty());
+        assert_eq!(match_rules("HARD_DEP_NO_CANDIDATE jei 19.76 {depends mezz_config @")[0].2[0], "Falta una dependencia: mezz_config");
         assert!(match_rules("Mixin apply for mod sodium failed x")[0].2[0].contains("sodium"));
     }
     #[test]

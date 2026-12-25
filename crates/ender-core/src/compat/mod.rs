@@ -91,6 +91,16 @@ pub fn known_name(id: &str) -> String {
         "architectury" => "Architectury API".into(),
         "sodium" => "Sodium".into(),
         "iris" => "Iris".into(),
+        // Un id con separadores se lee mejor como palabras: mezz_config → Mezz Config.
+        i if i.contains(['_', '-']) => i
+            .split(['_', '-'])
+            .filter(|w| !w.is_empty())
+            .map(|w| {
+                let mut c = w.chars();
+                c.next().map(|f| f.to_uppercase().chain(c).collect::<String>()).unwrap_or_default()
+            })
+            .collect::<Vec<_>>()
+            .join(" "),
         i => i.into(),
     }
 }
