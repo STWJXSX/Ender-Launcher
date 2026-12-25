@@ -1,0 +1,11 @@
+[
+  {"id":"fps","icon":"gauge","es":["FPS","Fotogramas por segundo en una esquina"],"en":["FPS","Frames per second in a corner"],"projects":["fpsdisplay","fpsoverlay","showfps","evergreenhud","betterf3"]},
+  {"id":"coords","icon":"compass","es":["Coordenadas","Posición, bioma y dirección sin abrir F3"],"en":["Coordinates","Position, biome and direction without F3"],"projects":["coordinates-display","gui-compass","evergreenhud"]},
+  {"id":"keys","icon":"keys","es":["Teclas pulsadas","WASD y ratón en pantalla"],"en":["Keystrokes","WASD and mouse on screen"],"projects":["tiptapshow","modern-keystrokes","clean-keystrokes","evergreenhud","keystrokes"]},
+  {"id":"armor","icon":"armor","es":["Armadura","Durabilidad de lo que llevas puesto"],"en":["Armor","Durability of what you're wearing"],"projects":["ukus-armor-hud","armor-hud","immersive-armor-hud","evergreenhud"]},
+  {"id":"effects","icon":"potion","es":["Pociones","Efectos activos y tiempo restante"],"en":["Potions","Active effects and time left"],"projects":["inventoryhudplus","clarityhud","evergreenhud"]},
+  {"id":"zoom","icon":"spyglass","es":["Zoom","Acerca la vista con una tecla"],"en":["Zoom","Zoom in with a key"],"projects":["zoomify","just-zoom","ok-zoomer","zume"]},
+  {"id":"sprint","icon":"boots","es":["Correr siempre","No hace falta mantener la tecla"],"en":["Toggle sprint","No need to hold the key"],"projects":["toggle-sprint-display","toggle-sprint","visible-toggle-sprint","polysprint"]},
+  {"id":"bright","icon":"torch","es":["Luz total","Ve en la oscuridad con una tecla"],"en":["Fullbright","See in the dark with a key"],"projects":["gamma-utils","full-brightness-toggle","fullbright-forge"]},
+  {"id":"skins","icon":"player","es":["Skin y capa locales","Tu skin y tu capa de Aspecto, dentro de la partida"],"en":["Local skin and cape","Your skin and cape from Skins, inside the game"],"projects":["customskinloader"]}
+]

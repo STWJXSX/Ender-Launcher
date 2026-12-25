@@ -1,0 +1,119 @@
+---
+source: crates/ender-core/src/launch.rs
+expression: "show(&fixture(&format!(\"{v}.json\")), os.clone(), Quick::None)"
+---
+-Xmx4096M
+-XX:+UseCompactObjectHeaders
+-XX:+AlwaysPreTouch
+-XX:+UseStringDeduplication
+-XX:+UseZGC
+-XX:HeapDumpPath=MojangTricksIntelDriversForPerformance_javaw.exe_minecraft.exe.heapdump
+-XX:StackShadowPages=32
+--enable-native-access=ALL-UNNAMED
+--add-exports
+java.base/jdk.internal.misc=ALL-UNNAMED
+-Djava.library.path=C:\E\natives/java
+-Djna.tmpdir=C:\E\natives/jna
+-Dorg.lwjgl.system.SharedLibraryExtractPath=C:\E\natives/lwjgl
+-Dio.netty.native.workdir=C:\E\natives/netty
+-Dminecraft.launcher.brand=ender-launcher
+-Dminecraft.launcher.version=0.1.0
+-cp
+C:\E\libraries\at\yawk\lz4\lz4-java\1.12.1-mojang\lz4-java-1.12.1-mojang.jar
+    C:\E\libraries\com\azure\azure-json\1.4.0\azure-json-1.4.0.jar
+    C:\E\libraries\com\github\oshi\oshi-common\7.7.2\oshi-common-7.7.2.jar
+    C:\E\libraries\com\github\oshi\oshi-core-ffm\7.7.2\oshi-core-ffm-7.7.2.jar
+    C:\E\libraries\com\google\code\gson\gson\2.15.0\gson-2.15.0.jar
+    C:\E\libraries\com\google\guava\failureaccess\1.0.3\failureaccess-1.0.3.jar
+    C:\E\libraries\com\google\guava\guava\33.8.0-jre\guava-33.8.0-jre.jar
+    C:\E\libraries\com\ibm\icu\icu4j\78.3\icu4j-78.3.jar
+    C:\E\libraries\com\microsoft\azure\msal4j\1.24.1\msal4j-1.24.1.jar
+    C:\E\libraries\com\mojang\authlib\13.0.85\authlib-13.0.85.jar
+    C:\E\libraries\com\mojang\blocklist\1.0.10\blocklist-1.0.10.jar
+    C:\E\libraries\com\mojang\brigadier\1.3.11\brigadier-1.3.11.jar
+    C:\E\libraries\com\mojang\datafixerupper\11.0.22\datafixerupper-11.0.22.jar
+    C:\E\libraries\com\mojang\jtracy\1.14.42\jtracy-1.14.42.jar
+    C:\E\libraries\com\mojang\jtracy\1.14.42\jtracy-1.14.42-natives-windows.jar
+    C:\E\libraries\com\mojang\logging\1.7.12\logging-1.7.12.jar
+    C:\E\libraries\com\mojang\patchy\2.2.10\patchy-2.2.10.jar
+    C:\E\libraries\com\mojang\text2speech\1.19.12\text2speech-1.19.12.jar
+    C:\E\libraries\commons-codec\commons-codec\1.23.0\commons-codec-1.23.0.jar
+    C:\E\libraries\commons-io\commons-io\2.22.0\commons-io-2.22.0.jar
+    C:\E\libraries\io\netty\netty-buffer\4.2.19.Final\netty-buffer-4.2.19.Final.jar
+    C:\E\libraries\io\netty\netty-codec-base\4.2.19.Final\netty-codec-base-4.2.19.Final.jar
+    C:\E\libraries\io\netty\netty-codec-compression\4.2.19.Final\netty-codec-compression-4.2.19.Final.jar
+    C:\E\libraries\io\netty\netty-codec-http\4.2.19.Final\netty-codec-http-4.2.19.Final.jar
+    C:\E\libraries\io\netty\netty-common\4.2.19.Final\netty-common-4.2.19.Final.jar
+    C:\E\libraries\io\netty\netty-handler\4.2.19.Final\netty-handler-4.2.19.Final.jar
+    C:\E\libraries\io\netty\netty-resolver\4.2.19.Final\netty-resolver-4.2.19.Final.jar
+    C:\E\libraries\io\netty\netty-transport-classes-epoll\4.2.19.Final\netty-transport-classes-epoll-4.2.19.Final.jar
+    C:\E\libraries\io\netty\netty-transport-classes-kqueue\4.2.19.Final\netty-transport-classes-kqueue-4.2.19.Final.jar
+    C:\E\libraries\io\netty\netty-transport-native-unix-common\4.2.19.Final\netty-transport-native-unix-common-4.2.19.Final.jar
+    C:\E\libraries\io\netty\netty-transport\4.2.19.Final\netty-transport-4.2.19.Final.jar
+    C:\E\libraries\it\unimi\dsi\fastutil\8.5.19\fastutil-8.5.19.jar
+    C:\E\libraries\net\java\dev\jna\jna-platform\5.19.1-mojang\jna-platform-5.19.1-mojang.jar
+    C:\E\libraries\net\java\dev\jna\jna\5.19.1-mojang\jna-5.19.1-mojang.jar
+    C:\E\libraries\net\sf\jopt-simple\jopt-simple\5.0.4\jopt-simple-5.0.4.jar
+    C:\E\libraries\org\apache\commons\commons-compress\1.28.0\commons-compress-1.28.0.jar
+    C:\E\libraries\org\apache\commons\commons-lang3\3.22.0\commons-lang3-3.22.0.jar
+    C:\E\libraries\org\apache\logging\log4j\log4j-api\2.26.0\log4j-api-2.26.0.jar
+    C:\E\libraries\org\apache\logging\log4j\log4j-core\2.26.0\log4j-core-2.26.0.jar
+    C:\E\libraries\org\apache\logging\log4j\log4j-slf4j2-impl\2.26.0\log4j-slf4j2-impl-2.26.0.jar
+    C:\E\libraries\org\jcraft\jorbis\0.0.17\jorbis-0.0.17.jar
+    C:\E\libraries\org\joml\joml\1.10.9\joml-1.10.9.jar
+    C:\E\libraries\org\jspecify\jspecify\1.0.1\jspecify-1.0.1.jar
+    C:\E\libraries\org\lwjgl\lwjgl-freetype\3.4.3-mojang-2.15.0\lwjgl-freetype-3.4.3-mojang-2.15.0.jar
+    C:\E\libraries\org\lwjgl\lwjgl-freetype\3.4.3-mojang-2.15.0\lwjgl-freetype-3.4.3-mojang-2.15.0-natives-windows.jar
+    C:\E\libraries\org\lwjgl\lwjgl-freetype\3.4.3-mojang-2.15.0\lwjgl-freetype-3.4.3-mojang-2.15.0-natives-windows-arm64.jar
+    C:\E\libraries\org\lwjgl\lwjgl-jemalloc\3.4.3-mojang\lwjgl-jemalloc-3.4.3-mojang.jar
+    C:\E\libraries\org\lwjgl\lwjgl-jemalloc\3.4.3-mojang\lwjgl-jemalloc-3.4.3-mojang-natives-windows.jar
+    C:\E\libraries\org\lwjgl\lwjgl-jemalloc\3.4.3-mojang\lwjgl-jemalloc-3.4.3-mojang-natives-windows-arm64.jar
+    C:\E\libraries\org\lwjgl\lwjgl-openal\3.4.3-mojang\lwjgl-openal-3.4.3-mojang.jar
+    C:\E\libraries\org\lwjgl\lwjgl-openal\3.4.3-mojang\lwjgl-openal-3.4.3-mojang-natives-windows.jar
+    C:\E\libraries\org\lwjgl\lwjgl-openal\3.4.3-mojang\lwjgl-openal-3.4.3-mojang-natives-windows-arm64.jar
+    C:\E\libraries\org\lwjgl\lwjgl-opengl\3.4.3-mojang\lwjgl-opengl-3.4.3-mojang.jar
+    C:\E\libraries\org\lwjgl\lwjgl-opengl\3.4.3-mojang\lwjgl-opengl-3.4.3-mojang-natives-windows.jar
+    C:\E\libraries\org\lwjgl\lwjgl-opengl\3.4.3-mojang\lwjgl-opengl-3.4.3-mojang-natives-windows-arm64.jar
+    C:\E\libraries\org\lwjgl\lwjgl-sdl\3.4.3-mojang\lwjgl-sdl-3.4.3-mojang.jar
+    C:\E\libraries\org\lwjgl\lwjgl-sdl\3.4.3-mojang\lwjgl-sdl-3.4.3-mojang-natives-windows.jar
+    C:\E\libraries\org\lwjgl\lwjgl-sdl\3.4.3-mojang\lwjgl-sdl-3.4.3-mojang-natives-windows-arm64.jar
+    C:\E\libraries\org\lwjgl\lwjgl-shaderc\3.4.3-mojang\lwjgl-shaderc-3.4.3-mojang.jar
+    C:\E\libraries\org\lwjgl\lwjgl-shaderc\3.4.3-mojang\lwjgl-shaderc-3.4.3-mojang-natives-windows.jar
+    C:\E\libraries\org\lwjgl\lwjgl-shaderc\3.4.3-mojang\lwjgl-shaderc-3.4.3-mojang-natives-windows-arm64.jar
+    C:\E\libraries\org\lwjgl\lwjgl-spvc\3.4.3-mojang\lwjgl-spvc-3.4.3-mojang.jar
+    C:\E\libraries\org\lwjgl\lwjgl-spvc\3.4.3-mojang\lwjgl-spvc-3.4.3-mojang-natives-windows.jar
+    C:\E\libraries\org\lwjgl\lwjgl-spvc\3.4.3-mojang\lwjgl-spvc-3.4.3-mojang-natives-windows-arm64.jar
+    C:\E\libraries\org\lwjgl\lwjgl-stb\3.4.3-mojang\lwjgl-stb-3.4.3-mojang.jar
+    C:\E\libraries\org\lwjgl\lwjgl-stb\3.4.3-mojang\lwjgl-stb-3.4.3-mojang-natives-windows.jar
+    C:\E\libraries\org\lwjgl\lwjgl-stb\3.4.3-mojang\lwjgl-stb-3.4.3-mojang-natives-windows-arm64.jar
+    C:\E\libraries\org\lwjgl\lwjgl-vma\3.4.3-mojang\lwjgl-vma-3.4.3-mojang.jar
+    C:\E\libraries\org\lwjgl\lwjgl-vma\3.4.3-mojang\lwjgl-vma-3.4.3-mojang-natives-windows.jar
+    C:\E\libraries\org\lwjgl\lwjgl-vma\3.4.3-mojang\lwjgl-vma-3.4.3-mojang-natives-windows-arm64.jar
+    C:\E\libraries\org\lwjgl\lwjgl-vulkan\3.4.3-mojang\lwjgl-vulkan-3.4.3-mojang.jar
+    C:\E\libraries\org\lwjgl\lwjgl\3.4.3-mojang\lwjgl-3.4.3-mojang.jar
+    C:\E\libraries\org\lwjgl\lwjgl\3.4.3-mojang\lwjgl-3.4.3-mojang-natives-windows.jar
+    C:\E\libraries\org\lwjgl\lwjgl\3.4.3-mojang\lwjgl-3.4.3-mojang-natives-windows-arm64.jar
+    C:\E\libraries\org\slf4j\slf4j-api\2.0.20\slf4j-api-2.0.20.jar
+    C:\E\26.4.1.jar
+-Dlog4j.configurationFile=C:\E\log.xml
+net.minecraft.client.main.Main
+--username
+Jugador
+--version
+26.4.1
+--gameDir
+C:\E\game
+--assetsDir
+C:\E\assets
+--assetIndex
+36
+--uuid
+e3b74ba8-f059-3c5e-92c9-e84f10defbf6
+--accessToken
+0
+--clientId
+
+--xuid
+
+--versionType
+release

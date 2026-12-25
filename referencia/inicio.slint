@@ -1,0 +1,30 @@
+import "jersey.ttf"; import "atkinson.ttf";
+global T { out property <color> void:#15121d; out property <color> panel:#231e2e; out property <color> raised:#342d43; out property <color> hi:#51476a; out property <color> lo:#120f19; out property <color> line:#08070b;
+ out property <color> text:#f1eee0; out property <color> dim:#aaa2b8; out property <color> stone:#e6e3a4; out property <color> pearl:#1b7360; out property <color> pearl-hi:#39b897; out property <color> pearl-lo:#125244; }
+component Block inherits Rectangle { in property<color> face:T.raised; in property<color> hi:T.hi; in property<color> lo:T.lo; in property<bool> sunken;
+ background:T.line;
+ Rectangle{x:2px;y:2px;width:parent.width - 4px;height:parent.height - 4px;background:root.face;
+  Rectangle{x:0;y:0;width:100%;height:2px;background:root.sunken?root.lo:root.hi;} Rectangle{x:0;y:0;width:2px;height:100%;background:root.sunken?root.lo:root.hi;}
+  Rectangle{x:0;y:parent.height - 2px;width:100%;height:2px;background:root.sunken?root.hi:root.lo;} Rectangle{x:parent.width - 2px;y:0;width:2px;height:100%;background:root.sunken?root.hi:root.lo;} }
+ @children }
+component H inherits Text { font-family:"Jersey 10"; color:T.text; font-size:24px; }
+component B inherits Text { font-family:"Atkinson Hyperlegible Next"; color:T.text; font-size:14px; }
+component Nav inherits Rectangle { in property<string> t; in property<bool> on; height:40px; background:on?T.raised:transparent; Rectangle{x:0;width:4px;background:root.on?T.stone:transparent;} H{x:20px;text:root.t;font-size:23px;color:root.on?T.stone:T.dim;} }
+export component Mock inherits Window { width:1180px;height:720px;background:T.void;
+ Rectangle{x:0;y:0;width:100%;height:36px;background:T.line; Image{x:10px;y:10px;width:16px;height:16px;source:@image-url("pearl.png");image-rendering:pixelated;} H{x:36px;text:"Ender Launcher";font-size:20px;} H{x:1080px;text:"_   □   ×";font-size:16px;color:T.dim;}}
+ Rectangle{x:0;y:36px;width:200px;height:684px;background:T.panel; Rectangle{x:198px;width:2px;background:T.line;}
+  VerticalLayout{x:0;y:16px;width:198px;height:300px;alignment:start;spacing:2px; Nav{t:"Jugar";on:true;} Nav{t:"Instancias";} Nav{t:"Explorar";} Nav{t:"Aspecto";} Nav{t:"Servidores";} Nav{t:"Capturas";} Nav{t:"Ajustes";}}
+  Block{x:12px;y:616px;width:174px;height:56px;face:T.panel; Image{x:12px;y:12px;width:32px;height:32px;source:@image-url("obs.png");image-rendering:pixelated;} B{x:54px;y:11px;text:"Jugador";font-weight:700;} B{x:54px;y:29px;text:"Sesión iniciada";font-size:12px;color:T.dim;}} }
+ Rectangle{x:200px;y:36px;width:980px;height:404px;clip:true; Image{x:0;y:0;width:980px;height:404px;source:@image-url("scene.png");image-rendering:pixelated;image-fit:cover;}
+  H{x:35px;y:31px;text:"Supervivencia 26.4";font-size:60px;color:T.line;} H{x:32px;y:28px;text:"Supervivencia 26.4";font-size:60px;}
+  B{x:33px;y:98px;text:"Fabric 0.20.1  ·  43 mods  ·  jugado ayer";font-size:15px;color:T.text;} }
+ Rectangle{x:200px;y:440px;width:980px;height:2px;background:T.line;}
+ Block{x:232px;y:466px;width:260px;height:64px;face:T.pearl;hi:T.pearl-hi;lo:T.pearl-lo; H{text:"Jugar";font-size:40px;}}
+ Block{x:500px;y:466px;width:150px;height:64px; H{text:"Editar";font-size:26px;}}
+ Block{x:674px;y:466px;width:474px;height:64px;face:T.panel;sunken:true; Rectangle{x:16px;y:18px;width:10px;height:28px;background:T.stone;} B{x:40px;y:12px;text:"2 mods tienen actualización";font-weight:700;} B{x:40px;y:33px;text:"Todo compatible con 26.4.1";font-size:13px;color:T.dim;} H{x:392px;text:"Revisar";font-size:22px;color:T.stone;}}
+ H{x:232px;y:552px;text:"Acceso rápido";font-size:22px;color:T.dim;}
+ for n[i] in 9 : Block{ x:232px + i*74px;y:584px;width:76px;height:76px;face:i==0?T.raised:T.panel;sunken:true;
+   if i<4 : Image{x:15px;y:21px;width:48px;height:48px;source:i==0?@image-url("stone.png"):i==1?@image-url("pearl.png"):i==2?@image-url("purpur.png"):@image-url("obs.png");image-rendering:pixelated;} H{x:8px;y:3px;text:i+1;font-size:20px;color:T.dim;}}
+ Rectangle{x:228px;y:580px;width:84px;height:84px;border-width:4px;border-color:T.text;}
+ B{x:232px;y:676px;text:"Pulsa 1–9 para elegir e Intro para jugar";font-size:13px;color:T.dim;}
+}
