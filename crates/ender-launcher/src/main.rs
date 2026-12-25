@@ -195,7 +195,8 @@ fn run(args: &[String]) -> Result<(), String> {
         v.load_page();
         arrive(&v, &args);
         tracing::info!("listo en {} ms", start.elapsed().as_millis());
-        let still = v.disk(|_| sys::wants_stillness()).await;
+        let (still, mono) = v.disk(|_| (sys::wants_stillness(), sys::mono_font())).await;
+        v.win.global::<g::Th>().set_mono(mono.into());
         v.cfg.borrow_mut().still = still;
         if still {
             v.push_cfg();
@@ -208,6 +209,11 @@ fn run(args: &[String]) -> Result<(), String> {
             }
         }
     });
+    // Solo para las capturas de prueba: `ENDER_WINDOW=960x600`.
+    #[cfg(debug_assertions)]
+    if let Some((w, h)) = std::env::var("ENDER_WINDOW").ok().and_then(|v| v.split_once('x').and_then(|(w, h)| Some((w.parse::<f32>().ok()?, h.parse::<f32>().ok()?)))) {
+        u.win.window().set_size(slint::LogicalSize::new(w, h));
+    }
     u.win.show().map_err(|e| e.to_string())?;
     tracing::info!("ventana en {} ms", start.elapsed().as_millis());
     slint::run_event_loop_until_quit().map_err(|e| e.to_string())?;

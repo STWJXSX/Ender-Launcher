@@ -244,14 +244,6 @@ pub fn diagnose(entries: &[Entry], env: &Env) -> Vec<Problem> {
                         fix: Fix::Install { id: d.id.clone(), wanted_by: file },
                         fix_label: t!("Instalar {}", "Install {}", known_name(&d.id)),
                     }),
-                    DepKind::Suggests if is_top && there.is_none() && builtin_label(&d.id).is_none() => out.push(Problem {
-                        level: Level::Info,
-                        file,
-                        title: t!("{} se lleva bien con {}.", "{} works well with {}.", m.name, known_name(&d.id)),
-                        detail: t!("Es opcional.", "It's optional."),
-                        fix: Fix::None,
-                        fix_label: String::new(),
-                    }),
                     _ => {}
                 }
             }

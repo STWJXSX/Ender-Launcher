@@ -82,10 +82,10 @@ component Look inherits VerticalLayout {
         if !Cfg.editing : HorizontalLayout {
             spacing: 8px; alignment: start;
             Btn { text: @tr("Crear tema"); icon: Icons.palette; clicked => { Act.act("theme.edit", "", ""); } }
-            for t in Cfg.themes : Btn { visible: t.own && t.id == Cfg.theme; width: self.visible ? self.min-width : 0px; text: self.visible ? @tr("Editar") : ""; clicked => { Act.act("theme.edit", t.id, ""); } }
+            if Cfg.own-theme : Btn { text: @tr("Editar"); icon: Icons.pencil; clicked => { Act.act("theme.edit", Cfg.theme, ""); } }
             Btn { text: @tr("Importar"); clicked => { Act.act("theme.import", "", ""); } }
             Btn { text: @tr("Exportar"); clicked => { Act.act("theme.export", "", ""); } }
-            for t in Cfg.themes : Btn { visible: t.own && t.id == Cfg.theme; width: self.visible ? 36px : 0px; icon: Icons.trash; kind: "danger"; tip: @tr("Borrar tema"); clicked => { Act.act("theme.delete", t.id, ""); } }
+            if Cfg.own-theme : Btn { icon: Icons.trash; kind: "danger"; tip: @tr("Borrar tema"); clicked => { Act.act("theme.delete", Cfg.theme, ""); } }
         }
         if Cfg.editing : Rectangle {
             Block { sunken: true; face: Th.panel; }
@@ -149,7 +149,7 @@ export component SettingsPage inherits VerticalLayout {
                 Look { width: sc.width - 16px; }
 
                 Row {
-                    section: "game"; label: @tr("Memoria"); hint: Cfg.memory == 0 ? @tr("Automática: {} GB", (Cfg.memory-auto / 1024 * 10).round() / 10) : (Cfg.memory / 1024 * 100).round() / 100 + " GB";
+                    section: "game"; label: @tr("Memoria"); hint: Cfg.memory == 0 ? @tr("Automática: {}", Act.gb(Cfg.memory-auto)) : Act.gb(Cfg.memory);
                     HorizontalLayout { spacing: 8px; Slide { label: @tr("Memoria"); minimum: 1024; maximum: Cfg.memory-max; step: 256; value: Cfg.memory == 0 ? Cfg.memory-auto : Cfg.memory; released(v) => { Act.set("game.memory_mb", v.round()); } } Btn { text: @tr("Automática"); on: Cfg.memory == 0; clicked => { Act.set("game.memory_mb", "0"); } } }
                 }
                 if Cfg.memory-note != "" && Cfg.section == "game" && Cfg.query == "" : Notice { level: Cfg.memory-level; title: Cfg.memory-note; }

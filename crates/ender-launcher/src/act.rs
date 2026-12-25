@@ -83,6 +83,22 @@ pub fn act(u: &Rc<Ui>, cmd: &str, a: &str, b: &str) {
             }
         }
 
+        "slot.wheel" => {
+            // Salta los huecos vacíos y no da la vuelta.
+            let h = u.home.borrow();
+            let mut v: Vec<(u32, String)> = h.insts.iter().filter(|i| i.slot > 0).map(|i| (i.slot, i.id.clone())).collect();
+            drop(h);
+            v.sort();
+            let at = v.iter().position(|x| x.1 == app.get_sel().id.as_str());
+            let next = match at {
+                Some(n) => (n as i64 + a.parse::<i64>().unwrap_or(0)).clamp(0, v.len() as i64 - 1) as usize,
+                None => 0,
+            };
+            if let Some(x) = v.get(next).filter(|_| at != Some(next)) {
+                u.select(&x.1);
+            }
+        }
+
         // Instancias
         "inst.filter" => u.push_instances(),
         "inst.fold" => u.fold(a),
@@ -408,6 +424,11 @@ pub fn wire(u: &Rc<Ui>) {
         if let Some(u) = w.upgrade() {
             u.iset(&k, &v);
         }
+    });
+    x.on_gb(|mb| {
+        let v = format!("{:.2}", mb / 1024.0);
+        let v = v.trim_end_matches('0').trim_end_matches('.');
+        s(format!("{} GB", if ender_core::lang::english() { v.into() } else { v.replace('.', ",") }))
     });
     x.on_matches(|t, q| crate::home::matches(&t, &q));
     x.on_hex(|h| ender_core::theme::parse_hex(&h).map_or_else(Default::default, crate::settings::color));

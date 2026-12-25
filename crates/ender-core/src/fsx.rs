@@ -305,21 +305,28 @@ pub fn civil(secs: u64) -> (i64, u32, u32, u32, u32, u32) {
     let s = (secs % 86400) as u32;
     (yoe + era * 400 + i64::from(m <= 2), m, d, s / 3600, s / 60 % 60, s % 60)
 }
+/// El mismo instante, contado en la hora local del equipo.
+pub fn local(secs: u64) -> u64 {
+    let off = chrono::DateTime::from_timestamp(secs as i64, 0).map_or(0, |t| t.with_timezone(&chrono::Local).offset().local_minus_utc());
+    secs.saturating_add_signed(off.into())
+}
 pub fn stamp() -> String {
-    let (y, m, d, h, mi, s) = civil(now());
+    let (y, m, d, h, mi, s) = civil(local(now()));
     format!("{y:04}-{m:02}-{d:02}_{h:02}-{mi:02}-{s:02}")
 }
 pub fn ago(then: u64) -> String {
     if then == 0 {
         return t!("sin jugar", "never played");
     }
-    let days = (now() / 86400).saturating_sub(then / 86400);
+    let days = (local(now()) / 86400).saturating_sub(local(then) / 86400);
     match days {
         0 => t!("hoy", "today"),
         1 => t!("ayer", "yesterday"),
         2..=30 => t!("hace {} días", "{} days ago", days),
-        31..=364 => t!("hace {} meses", "{} months ago", (days / 30).max(1)),
-        _ => t!("hace {} años", "{} years ago", (days / 365).max(1)),
+        31..=59 => t!("hace 1 mes", "1 month ago"),
+        60..=364 => t!("hace {} meses", "{} months ago", days / 30),
+        365..=729 => t!("hace 1 año", "1 year ago"),
+        _ => t!("hace {} años", "{} years ago", days / 365),
     }
 }
 pub fn playtime(s: u64) -> String {

@@ -105,8 +105,8 @@ msgstr "Back"
 msgid "Automática"
 msgstr "Automatic"
 
-msgid "Automática: {} GB"
-msgstr "Automatic: {} GB"
+msgid "Automática: {}"
+msgstr "Automatic: {}"
 
 msgid "Automático"
 msgstr "Automatic"

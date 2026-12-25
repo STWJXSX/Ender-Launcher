@@ -10,8 +10,10 @@ export global Tip {
     in-out property <string> text;
     in-out property <length> x;
     in-out property <length> y;
-    public function show(t: string, x: length, y: length) { self.text = t; self.x = x; self.y = y; }
-    public function hide(t: string) { if (self.text == t) { self.text = ""; } }
+    // Sale tras una espera corta: pasar de largo no llena la pantalla de avisos.
+    in-out property <bool> ready;
+    public function show(t: string, x: length, y: length) { self.ready = false; self.text = t; self.x = x; self.y = y; }
+    public function hide(t: string) { if (self.text == t) { self.text = ""; self.ready = false; } }
 }
 export global Menu {
     in-out property <[MenuEntry]> items;
@@ -131,7 +133,7 @@ export component Btn inherits Rectangle {
     property <bool> has-icon: icon.width > 0;
     property <bool> down: enabled && (ta.pressed || on);
     property <color> base: kind == "action" ? Th.action : Th.raised;
-    property <color> ink: !enabled ? Th.dim : kind == "action" ? Th.on-action : kind == "danger" ? Th.danger : Th.text;
+    property <color> ink: !enabled ? Th.dim : kind == "action" ? Th.on-action : kind == "danger" ? Th.danger : on ? Th.accent : Th.text;
     callback clicked();
     public function take-focus() { fs.focus(); }
 
@@ -172,7 +174,7 @@ export component Btn inherits Rectangle {
     ta := TouchArea {
         enabled: root.enabled;
         mouse-cursor: root.enabled ? pointer : default;
-        clicked => { root.clicked(); }
+        clicked => { Tip.hide(root.tip); root.clicked(); }
         changed has-hover => {
             if (root.tip != "") {
                 if (self.has-hover) { Tip.show(root.tip, root.absolute-position.x, root.absolute-position.y + root.height + 6px); } else { Tip.hide(root.tip); }
@@ -209,6 +211,7 @@ export component Field inherits Rectangle {
     accessible-role: text-input;
     accessible-label: root.label;
     accessible-value: root.text;
+    accessible-action-set-value(v) => { ti.text = v; root.edited(v); }
     public function take-focus() { ti.focus(); }
     public function select-all() { ti.focus(); ti.select-all(); }
     Block { sunken: true; face: Th.bg; }
@@ -315,6 +318,7 @@ export component Scroll inherits Rectangle {
     clip: true;
     min-height: 40px;
     f := Flickable {
+        x: 0; y: 0;
         width: root.width - 16px;
         height: root.height;
         interactive: false;
@@ -572,8 +576,12 @@ export component Dialog inherits Rectangle {
     in property <length> w: 520px;
     in property <length> h: 0px;
     callback closed();
+    // Intro sobre el diálogo, sin ningún campo con el foco.
+    callback entered();
     background: Th.line.with-alpha(0.8);
     TouchArea {}
+    k := FocusScope { width: 0; height: 0; key-pressed(e) => { if (e.text == Key.Return) { root.entered(); return accept; } reject } }
+    public function take-focus() { k.focus(); }
     Block {
         width: root.w.min(root.width - 32px);
         height: (root.h > 0px ? root.h : dl.preferred-height).min(root.height - 32px);

@@ -27,7 +27,7 @@ component Group inherits VerticalLayout {
 component ItemList inherits Rectangle {
     in property <bool> mods;
     lv := ListView {
-        width: parent.width - 16px; height: parent.height;
+        x: 0; y: 0; width: parent.width - 16px; height: parent.height;
         vertical-scrollbar-policy: always-off; horizontal-scrollbar-policy: always-off;
         for m[i] in Ed.items : RowBase {
             height: Th.row;
@@ -208,8 +208,8 @@ component PerfTab inherits Scroll {
             title: @tr("Memoria");
             HorizontalLayout {
                 spacing: 16px;
-                Slide { label: @tr("Memoria"); minimum: 1024; maximum: Ed.memory-max; step: 256; value: Ed.memory; changed-to(v) => { mt.text = (v / 1024 * 100).round() / 100 + " GB"; } released(v) => { Act.iset("memory_mb", v.round()); } }
-                mt := H { width: 90px; text: (Ed.memory / 1024 * 100).round() / 100 + " GB"; horizontal-alignment: right; }
+                Slide { label: @tr("Memoria"); minimum: 1024; maximum: Ed.memory-max; step: 256; value: Ed.memory; changed-to(v) => { mt.text = Act.gb(v); } released(v) => { Act.iset("memory_mb", v.round()); } }
+                mt := H { width: 90px; text: Act.gb(Ed.memory); horizontal-alignment: right; }
             }
             if Ed.memory-note != "" : Notice { level: Ed.memory-level; title: Ed.memory-note; }
             Origin { own: Ed.memory-own; key: "memory_mb"; }
@@ -290,11 +290,10 @@ component LookTab inherits Scroll {
         }
         Group {
             title: @tr("Icono");
-            for row in [0, 12] : HorizontalLayout {
-                spacing: 4px; alignment: start;
+            FlexboxLayout {
+                spacing: 4px;
                 for p[i] in App.picks : Rectangle {
-                    visible: i >= row && i < row + 12;
-                    width: self.visible ? 48px : 0px; height: 48px;
+                    width: 48px; height: 48px;
                     Block { sunken: true; face: it.has-hover ? Th.raised : Th.panel; }
                     Pic { source: p.icon; size: 32px; }
                     if p.id == Ed.icon-id : Rectangle { border-width: 4px; border-color: Th.text; }

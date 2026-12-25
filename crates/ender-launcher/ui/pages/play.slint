@@ -54,6 +54,8 @@ component Cell inherits Rectangle {
     fs := FocusScope { focus-on-click: false; key-pressed(e) => { if (e.text == Key.Space) { root.pick(); return accept; } reject } }
     ta := TouchArea {
         mouse-cursor: pointer;
+        // La rueda recorre la barra, como en el juego.
+        scroll-event(e) => { Act.act("slot.wheel", e.delta-y > 0 ? "-1" : "1", ""); accept }
         clicked => { root.pick(); }
         double-clicked => { if (!root.empty) { Act.act("play", root.slot.id, ""); } }
         pointer-event(e) => {
@@ -62,7 +64,7 @@ component Cell inherits Rectangle {
             }
         }
     }
-    if root.on || fs.has-focus : Rectangle { x: -4px; y: -4px; width: 84px; height: 84px; border-width: 4px; border-color: fs.has-focus && !root.on ? Th.accent : Th.text; }
+    if fs.has-focus && !root.on : Rectangle { x: 0px; y: 0px; width: 76px; height: 76px; border-width: 4px; border-color: Th.accent; }
 }
 
 export component PlayPage inherits VerticalLayout {
@@ -148,10 +150,11 @@ export component PlayPage inherits VerticalLayout {
                     slot: s; on: s.id != "" && s.id == App.sel.id;
                     pick => { if (s.id == "") { Act.act("create.open", s.n, ""); } else { Act.act("select", s.id, ""); } }
                 }
-                // La rueda recorre la barra, como en el juego.
-                TouchArea {
-                    width: 668px; x: 0;
-                    enabled: false;
+                // El marco va encima de todas las ranuras; las vecinas no lo tapan.
+                for s[i] in App.slots : Rectangle {
+                    visible: s.id != "" && s.id == App.sel.id;
+                    x: i * 74px - 4px; y: -2px; width: 84px; height: 84px;
+                    border-width: 4px; border-color: Th.text;
                 }
             }
         }

@@ -75,7 +75,7 @@ export component ServersPage inherits VerticalLayout {
     if Lib.servers.length > 0 : Rectangle {
         vertical-stretch: 1;
         lv := ListView {
-            width: parent.width - 16px; height: parent.height;
+            x: 0; y: 0; width: parent.width - 16px; height: parent.height;
             vertical-scrollbar-policy: always-off; horizontal-scrollbar-policy: always-off;
             for s[i] in Lib.servers : RowBase {
                 height: 64px; index: i; label: s.name;
@@ -115,7 +115,7 @@ export component ShotsPage inherits VerticalLayout {
     if Lib.shot-count > 0 : Rectangle {
         vertical-stretch: 1;
         lv := ListView {
-            width: parent.width - 16px; height: parent.height;
+            x: 0; y: 0; width: parent.width - 16px; height: parent.height;
             vertical-scrollbar-policy: always-off; horizontal-scrollbar-policy: always-off;
             for l in Lib.shots : Rectangle {
                 height: l.head != "" ? 36px : ((lv.width - 24px) / 4 * 0.5625 + 8px);

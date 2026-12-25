@@ -113,6 +113,7 @@ impl Ui {
         e.set_reading_font(l.reading_font);
         e.set_still(l.reduce_motion == "on" || (l.reduce_motion == "auto" && self.cfg.borrow().still));
         self.cfg.borrow_mut().theme = Some(th);
+        g.set_own_theme(!self.cfg.borrow().theme.as_ref().is_none_or(Theme::is_builtin));
         g.set_themes(list(theme::list(&self.ctx).iter().map(theme_row).collect()));
         self.push_theme();
     }

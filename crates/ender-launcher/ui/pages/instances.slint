@@ -31,7 +31,7 @@ export component InstancesPage inherits VerticalLayout {
     if App.instances.length > 0 : Rectangle {
         vertical-stretch: 1;
         lv := ListView {
-            width: parent.width - 16px; height: parent.height;
+            x: 0; y: 0; width: parent.width - 16px; height: parent.height;
             vertical-scrollbar-policy: always-off; horizontal-scrollbar-policy: always-off;
             for r[i] in App.instances : Rectangle {
                 height: r.head ? 36px : Th.row;

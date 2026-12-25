@@ -24,7 +24,7 @@ pub struct Explore {
     project: Option<Project>,
     versions: Vec<Version>,
     typing: slint::Timer,
-    loaded: bool,
+    pub loaded: bool,
 }
 #[derive(Clone)]
 pub struct Hit {
@@ -501,7 +501,7 @@ fn cat_name(id: &str) -> String {
         "tweaks" => "Retoques",
         "utility" => "Utilidad",
         "vanilla-like" => "Tipo vanilla",
-        "worldgen" => "Generación de mundo",
+        "worldgen" => "Mundos",
         _ => "",
     };
     if es.is_empty() || ender_core::lang::english() {

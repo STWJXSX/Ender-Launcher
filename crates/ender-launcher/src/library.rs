@@ -66,7 +66,7 @@ pub fn shot_model(u: &Rc<Ui>) -> Rc<Lazy<ShotRow, g::ShotLine>> {
     })
 }
 fn shot_line(x: &shots::Shot) -> String {
-    let (y, m, d, h, mi, _) = fsx::civil(x.when);
+    let (y, m, d, h, mi, _) = fsx::civil(fsx::local(x.when));
     format!("{} · {d}/{m}/{y} {h}:{mi:02}", x.instance_name)
 }
 
@@ -269,7 +269,7 @@ impl Ui {
             let mut rows = vec![];
             let mut day = String::new();
             for x in &v {
-                let (y, m, d, ..) = fsx::civil(x.when);
+                let (y, m, d, ..) = fsx::civil(fsx::local(x.when));
                 let h = format!("{d}/{m}/{y}");
                 if h != day {
                     rows.push(ShotRow::Head(h.clone()));

@@ -70,7 +70,7 @@ pub fn item_icon(url: &str) -> Src {
 pub fn world_model(u: &Rc<Ui>) -> Rc<Lazy<worlds::World, g::World>> {
     Lazy::new(u, |w: &worlds::World, img| {
         let last = if w.last_played == 0 { String::new() } else { format!(" · {}", fsx::ago(w.last_played)) };
-        g::World { dir: s(&w.dir), name: s(&w.name), line: s(format!("{} · {}{last}", w.mode, w.version)), icon: img(&w.icon.clone().map_or_else(|| Src::Block("grass".into()), |p| Src::File(p, 64))) }
+        g::World { dir: s(&w.dir), name: s(&w.name), line: s(format!("{} · {}{last}", mode_name(&w.mode), w.version)), icon: img(&w.icon.clone().map_or_else(|| Src::Block("grass".into()), |p| Src::File(p, 64))) }
     })
 }
 fn level(l: Level) -> i32 {
@@ -105,6 +105,16 @@ pub async fn java_choices(u: &Rc<Ui>, auto: String) -> Vec<g::Choice> {
     out
 }
 
+fn mode_name(m: &str) -> String {
+    match m {
+        "survival" => t!("Supervivencia", "Survival"),
+        "creative" => t!("Creativo", "Creative"),
+        "adventure" => t!("Aventura", "Adventure"),
+        "spectator" => t!("Espectador", "Spectator"),
+        "hardcore" => t!("Extremo", "Hardcore"),
+        _ => t!("Modo desconocido", "Unknown mode"),
+    }
+}
 impl Ui {
     pub fn editing(&self) -> Option<Instance> {
         self.ed.borrow().inst.clone()

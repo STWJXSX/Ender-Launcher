@@ -17,6 +17,8 @@ component Buttons inherits HorizontalLayout {
 
 component Confirm inherits Dialog {
     title: App.dlg-title;
+    init => { self.take-focus(); }
+    entered => { if (!App.dlg-danger) { Act.act("dlg.ok", "", ""); } }
     closed => { Act.act("dlg.close", "", ""); }
     if App.dlg-text != "" : P { text: App.dlg-text; color: Th.text; }
     if App.dlg-lines.length > 0 : Rectangle {
@@ -86,13 +88,13 @@ component Create inherits Dialog {
 }
 component IconDlg inherits Dialog {
     title: @tr("Elige un icono");
-    w: 480px;
+    w: 484px;
     closed => { App.dialog = "create"; }
-    for row in 3 : HorizontalLayout {
-        spacing: 4px; alignment: start;
+    init => { self.take-focus(); }
+    FlexboxLayout {
+        spacing: 4px;
         for p[i] in App.picks : Rectangle {
-            visible: i >= row * 8 && i < (row + 1) * 8;
-            width: self.visible ? 52px : 0px; height: 52px;
+            width: 52px; height: 52px;
             Block { sunken: true; face: ta.has-hover ? Th.raised : Th.bg; }
             Pic { source: p.icon; size: 32px; }
             ta := TouchArea { mouse-cursor: pointer; accessible-role: button; accessible-label: p.label; clicked => { App.new-icon = p.id; Act.act("create.icon-set", p.id, ""); App.dialog = "create"; } }
@@ -102,6 +104,7 @@ component IconDlg inherits Dialog {
 component Import inherits Dialog {
     title: @tr("Importar");
     w: 600px;
+    init => { self.take-focus(); }
     closed => { App.dialog = ""; }
     HorizontalLayout {
         spacing: 8px;
@@ -119,6 +122,7 @@ component Import inherits Dialog {
 component Versions inherits Dialog {
     title: App.dlg-title;
     w: 600px; h: 460px;
+    init => { self.take-focus(); }
     closed => { App.dialog = ""; }
     if App.dlg-busy : Empty { icon: Icons.clock; title: @tr("Cargando"); }
     if !App.dlg-busy && App.versions.length == 0 : Empty { icon: Icons.info; title: @tr("No hay otras versiones"); text: @tr("Modrinth no tiene más para esta instancia."); }
@@ -135,6 +139,15 @@ component Versions inherits Dialog {
     }
 }
 component ShotDlg inherits Rectangle {
+    init => { sk.focus(); }
+    sk := FocusScope {
+        width: 0; height: 0;
+        key-pressed(e) => {
+            if (e.text == Key.LeftArrow) { Act.act("shot.step", "-1", ""); return accept; }
+            if (e.text == Key.RightArrow) { Act.act("shot.step", "1", ""); return accept; }
+            reject
+        }
+    }
     background: Th.line.with-alpha(0.92);
     TouchArea { clicked => { App.dialog = ""; } }
     VerticalLayout {
@@ -183,12 +196,12 @@ export component Palette inherits Rectangle {
                 padding: 8px; spacing: 6px;
                 q := Field { text <=> App.palette-query; placeholder: @tr("Escribe una instancia, un ajuste o una acción"); icon: Icons.search; edited => { Act.act("palette.type", "", ""); } }
                 if App.palette.length == 0 : B { text: @tr("Nada con ese nombre"); color: Th.dim; horizontal-alignment: center; }
-                for p[i] in App.palette : Rectangle {
-                    visible: i < 8; height: i < 8 ? 44px : 0px;
+                VerticalLayout { for p[i] in App.palette : Rectangle {
+                    height: 44px;
                     background: i == App.palette-at ? Th.raised : pt.has-hover ? Th.raised.with-alpha(0.45) : transparent;
                     HorizontalLayout { padding-left: 12px; padding-right: 12px; spacing: 12px; VerticalLayout { alignment: center; Px { source: Icons.named(p.icon); tint: i == App.palette-at ? Th.accent : Th.dim; } } B { text: p.label; horizontal-stretch: 1; } B { text: p.detail; color: Th.dim; font-size: 13px; } }
                     pt := TouchArea { mouse-cursor: pointer; clicked => { Act.act("palette.run", i, ""); } }
-                }
+                } }
             }
         }
     }

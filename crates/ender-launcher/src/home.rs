@@ -354,14 +354,12 @@ impl Ui {
     pub fn select(self: &Rc<Self>, id: &str) {
         let r = self.ctx.update_settings(|s| s.selected_instance = id.into());
         self.ok(r);
-        self.push_instances_selection();
+        self.exg().set_target(id.into());
+        self.libg().set_servers_of(id.into());
+        self.ex.borrow_mut().loaded = false;
         self.push_sel();
         self.check_selected();
     }
-    fn push_instances_selection(&self) {
-        // La fila elegida depende de `App.sel`, que cambia en push_sel: no hay que tocar la lista.
-    }
-
     // --- Jugar -------------------------------------------------------------------
 
     pub fn install(self: &Rc<Self>, id: &str, deep: bool) {
@@ -615,7 +613,7 @@ impl Ui {
             u.app().set_foreign(list(
                 v.iter()
                     .enumerate()
-                    .map(|(n, f)| g::Foreign { at: n as i32, name: s(&f.name), line: s(format!("{} · Minecraft {} · {}", f.kind, f.minecraft, f.loader.kind.label())), picked: false })
+                    .map(|(n, f)| g::Foreign { at: n as i32, name: s(&f.name), line: s(format!("{} · Minecraft {} · {}", if f.kind == "minecraft" { ".minecraft" } else { &f.kind }, f.minecraft, f.loader.kind.label())), picked: false })
                     .collect(),
             ));
             u.home.borrow_mut().foreign = v;
@@ -730,8 +728,12 @@ impl Ui {
         self.go(async move {
             let j = i.clone();
             let (worlds, size) = u.disk(move |ctx| (j.worlds(ctx), fsx::dir_size(&j.dir(ctx)))).await;
-            let w = if worlds == 1 { t!("1 mundo", "1 world") } else { t!("{} mundos", "{} worlds", worlds) };
-            u.confirm(t!("¿Borrar {}?", "Delete {}?", i.name), t!("Irá a la papelera con {} ({}).", "It goes to the trash with {} ({}).", w, fsx::human(size)), vec![], &t!("Borrar", "Delete"), true, move |u| {
+            let text = match worlds {
+                0 => t!("Irá a la papelera ({}).", "It goes to the trash ({}).", fsx::human(size)),
+                1 => t!("Irá a la papelera con su mundo ({}).", "It goes to the trash with its world ({}).", fsx::human(size)),
+                n => t!("Irá a la papelera con sus {} mundos ({}).", "It goes to the trash with its {} worlds ({}).", n, fsx::human(size)),
+            };
+            u.confirm(t!("¿Borrar {}?", "Delete {}?", i.name), text, vec![], &t!("Borrar", "Delete"), true, move |u| {
                 let r = instance::delete(&u.ctx, &i.id);
                 if u.ok(r).is_some() {
                     if u.edg().get_id() == i.id.as_str() {

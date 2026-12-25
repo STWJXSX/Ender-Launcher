@@ -47,7 +47,7 @@ component Detail inherits VerticalLayout {
         vertical-stretch: 1;
         if Ex.versions.length == 0 : Empty { icon: Icons.info; title: @tr("Sin versiones para esta instancia"); text: @tr("Elige otra instancia arriba o cambia su versión."); }
         vl := ListView {
-            width: parent.width - 16px; height: parent.height;
+            x: 0; y: 0; width: parent.width - 16px; height: parent.height;
             vertical-scrollbar-policy: always-off; horizontal-scrollbar-policy: always-off;
             for v[i] in Ex.versions : Rectangle {
                 height: 48px;
@@ -112,7 +112,7 @@ export component ExplorePage inherits Rectangle {
                 if Ex.error == "" && Ex.hits.length == 0 : Empty { icon: Ex.busy ? Icons.clock : Icons.search; title: Ex.busy ? @tr("Buscando") : @tr("Sin resultados"); text: Ex.busy ? "" : @tr("Prueba con otras palabras o quita filtros."); }
                 if Ex.error == "" && Ex.hits.length > 0 : Rectangle {
                     lv := ListView {
-                        width: parent.width - 16px; height: parent.height;
+                        x: 0; y: 0; width: parent.width - 16px; height: parent.height;
                         vertical-scrollbar-policy: always-off; horizontal-scrollbar-policy: always-off;
                         // Al acercarse al final se pide la página siguiente.
                         changed content-y => { if (Ex.more && !Ex.busy && -self.content-y + self.visible-height * 2 > self.content-height) { Act.act("ex.more", "", ""); } }

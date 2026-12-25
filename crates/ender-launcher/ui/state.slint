@@ -50,6 +50,8 @@ export global Act {
     callback iset(string, string);
     pure callback matches(string, string) -> bool;
     pure callback hex(string) -> color;
+    // Megas a texto en gigas, con la coma o el punto de cada idioma.
+    pure callback gb(float) -> string;
     callback drop-files(data-transfer);
 }
 
@@ -299,6 +301,8 @@ export global Cfg {
 
     in property <string> theme;
     in property <[Theme]> themes;
+    // El tema en uso es del usuario: se puede editar y borrar.
+    in property <bool> own-theme;
     in property <string> accent;
     in property <string> scene;
     in property <float> scene-dim;

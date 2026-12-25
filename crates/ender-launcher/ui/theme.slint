@@ -30,7 +30,8 @@ export global Th {
 
     out property <string> pixel: reading-font ? "Atkinson Hyperlegible Next" : "Jersey 10";
     out property <string> read: "Atkinson Hyperlegible Next";
-    out property <string> mono: "monospace";
+    // La monoespaciada del sistema; el núcleo averigua cuál es.
+    in property <string> mono: "monospace";
     out property <length> row: compact ? 40px : 52px;
     out property <duration> fast: still ? 0ms : 80ms;
     // La fuente de lectura es más ancha y alta: se reduce para que quepa igual.

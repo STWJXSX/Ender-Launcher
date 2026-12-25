@@ -188,14 +188,15 @@ export component Main inherits Window {
         if App.tasks-open : Tasks {}
         if App.dialog != "" && App.dialog != "palette" : Dialogs {}
         if App.dialog == "palette" : Palette {}
-        if root.welcome : Welcome {}
+        if root.welcome : Welcome { x: 0; y: root.top; width: root.width; height: root.height - root.top; }
         if Menu.open : MenuPopup {}
         if App.toast != "" : Rectangle {
             x: parent.width - self.width - 16px; y: parent.height - self.height - 16px;
             width: 420px.min(parent.width - 32px); height: tn.preferred-height;
             tn := VerticalLayout { Notice { level: App.toast-level; title: App.toast; detail: App.toast-detail; action: App.toast-action != "" ? App.toast-action : @tr("Cerrar"); acted => { if (App.toast-action != "") { Act.act(App.toast-cmd, "", ""); } App.toast = ""; } } }
         }
-        if Tip.text != "" && !Menu.open : Rectangle {
+        Timer { interval: 450ms; running: Tip.text != "" && !Tip.ready; triggered => { Tip.ready = true; } }
+        if Tip.ready && Tip.text != "" && !Menu.open : Rectangle {
             x: Tip.x.clamp(4px, root.width - self.width - 4px); y: Tip.y.min(root.height - self.height - 4px);
             width: tt.preferred-width.min(360px); height: tt.preferred-height;
             background: Th.line;

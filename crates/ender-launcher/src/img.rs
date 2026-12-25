@@ -84,7 +84,8 @@ impl Ui {
             return i;
         }
         if im.failed.contains(src) {
-            return Image::default();
+            drop(im);
+            return self.blank(src);
         }
         let first = !im.waiting.contains_key(src);
         im.waiting.entry(src.clone()).or_default().push(Box::new(wake));
@@ -123,7 +124,11 @@ impl Ui {
                 wakes.iter().for_each(|w| w());
             });
         }
-        Image::default()
+        self.blank(src)
+    }
+    /// Mientras un icono llega (o si falla) se ve una mesa de trabajo, no un hueco.
+    fn blank(self: &Rc<Self>, src: &Src) -> Image {
+        if matches!(src, Src::Url(..)) { self.image(&Src::Block("craft".into()), || {}) } else { Image::default() }
     }
 }
 

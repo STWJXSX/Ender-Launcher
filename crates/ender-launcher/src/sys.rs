@@ -14,6 +14,14 @@ pub fn notify(text: &str) {
         let _ = run(Command::new("notify-send").args(["-a", "Ender Launcher", "-i", "ender-launcher", "--", "Ender Launcher", text]));
     }
 }
+/// Nombre de la fuente monoespaciada del sistema.
+pub fn mono_font() -> String {
+    if cfg!(windows) {
+        return "Consolas".into();
+    }
+    let f = run(Command::new("fc-match").args(["-f", "%{family[0]}", "monospace"])).unwrap_or_default();
+    if f.is_empty() { "DejaVu Sans Mono".into() } else { f }
+}
 /// ¿Pide el sistema menos animaciones?
 #[cfg(windows)]
 pub fn wants_stillness() -> bool {
