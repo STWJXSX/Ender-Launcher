@@ -145,11 +145,9 @@ impl Solver<'_> {
         let built = self.env.builtin();
         for m in j.mods(k) {
             for d in &m.deps {
-                for (_, v) in built.iter().filter(|b| b.0 == d.id) {
-                    let c = d.req.check(v);
-                    if (d.kind == DepKind::Required && c == Check::No) || (d.kind == DepKind::Breaks && c == Check::Yes) {
-                        return false;
-                    }
+                let mut there = built.iter().filter(|b| b.0 == d.id).map(|b| d.req.check(&b.1)).peekable();
+                if there.peek().is_some() && ((d.kind == DepKind::Required && there.all(|c| c == Check::No)) || (d.kind == DepKind::Breaks && there.next() == Some(Check::Yes))) {
+                    return false;
                 }
                 if own {
                     let there: Vec<_> = others.iter().flat_map(|o| o.info.provided(k)).filter(|p| p.0 == d.id).collect();

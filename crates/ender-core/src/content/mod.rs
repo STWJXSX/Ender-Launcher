@@ -92,7 +92,19 @@ pub fn env(ctx: &Ctx, i: &Instance) -> Env {
     let custom = i.overrides.java_path.clone().unwrap_or_else(|| ctx.settings().game.java_path);
     let wanted = crate::meta::load_local(ctx, &i.minecraft).ok().map(|v| v.java().major_version);
     let java = if custom.is_empty() { None } else { crate::java::probe(Path::new(&custom)).map(|j| j.major) };
-    Env { minecraft: i.minecraft.clone(), loader: i.loader.kind, loader_version: i.loader.version.clone(), java: java.or(wanted).unwrap_or(99) }
+    Env { minecraft: i.minecraft.clone(), loader: i.loader.kind, loader_version: i.loader.version.clone(), java: java.or(wanted).unwrap_or(99), mixin_extras: mixin_extras(ctx, i) }
+}
+/// Fabric y Quilt llevan MixinExtras dentro del jar del loader: la versión está en su nombre.
+fn mixin_extras(ctx: &Ctx, i: &Instance) -> String {
+    let (group, name) = match i.loader.kind {
+        crate::instance::LoaderKind::Fabric => ("net/fabricmc", "fabric-loader"),
+        crate::instance::LoaderKind::Quilt => ("org/quiltmc", "quilt-loader"),
+        _ => return String::new(),
+    };
+    let v = &i.loader.version;
+    let jar = ctx.paths.libraries().join(group).join(name).join(v).join(format!("{name}-{v}.jar"));
+    let Some(z) = std::fs::File::open(jar).ok().and_then(|f| zip::ZipArchive::new(f).ok()) else { return String::new() };
+    z.file_names().filter_map(|n| n.ok()).find_map(|n| n.strip_prefix("META-INF/jars/mixinextras-fabric-")?.strip_suffix(".jar").map(String::from)).unwrap_or_default()
 }
 pub fn scan_mods(ctx: &Ctx, i: &Instance) -> Vec<(String, Indexed)> {
     jar::scan(&i.mods_dir(ctx), &ctx.paths.cache.join("mods-index").join(format!("{}.json", i.id)))

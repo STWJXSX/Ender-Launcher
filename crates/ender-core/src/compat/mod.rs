@@ -16,6 +16,8 @@ pub struct Env {
     pub loader: LoaderKind,
     pub loader_version: String,
     pub java: u32,
+    /// Versión de MixinExtras que trae el loader; vacía si no se sabe.
+    pub mixin_extras: String,
 }
 /// Un jar instalado (o propuesto) tal y como lo ve el motor.
 #[derive(Clone, Debug)]
@@ -65,6 +67,18 @@ impl Env {
             LoaderKind::NeoForge => v.push(("neoforge", self.loader_version.clone())),
             LoaderKind::Vanilla => {}
         }
+        if self.loader != LoaderKind::Vanilla {
+            v.push(("mixinextras", self.mixin_extras.clone()));
+        }
+        // Excepciones que el propio FML lleva dentro (VersionSupportMatrix): acepta también lo declarado
+        // para la versión hermana. Sin esto se rechazarían mods que cargan, como JEI en 1.21.1.
+        let also: &[(&'static str, &str)] = match (self.loader, self.minecraft.as_str()) {
+            (LoaderKind::NeoForge, "1.21.1") => &[("minecraft", "1.21"), ("neoforge", "21.0.166")],
+            (LoaderKind::NeoForge, "1.21.8") => &[("minecraft", "1.21.7"), ("neoforge", "21.7.26-beta")],
+            (LoaderKind::Forge, "1.20.1") => &[("forge", "47.1.79")],
+            _ => &[],
+        };
+        v.extend(also.iter().map(|(id, ver)| (*id, ver.to_string())));
         v
     }
 }
@@ -284,12 +298,14 @@ fn human_req(r: &str) -> String {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use jar::{Dep, ModMeta};
+    use version::Req;
     use std::io::Cursor;
     pub fn fab(file: &str, json: &str) -> Entry {
         Entry { file: file.into(), enabled: true, info: jar::read_from(Cursor::new(jar::tests::jar(&[("fabric.mod.json", json.as_bytes())])), 0) }
     }
     pub fn env() -> Env {
-        Env { minecraft: "1.21.1".into(), loader: LoaderKind::Fabric, loader_version: "0.20.1".into(), java: 21 }
+        Env { minecraft: "1.21.1".into(), loader: LoaderKind::Fabric, loader_version: "0.20.1".into(), java: 21, mixin_extras: String::new() }
     }
     const SODIUM: &str = r#"{"id":"sodium","version":"0.8.15+mc1.21.1","name":"Sodium","depends":{"fabricloader":">=0.16.0","fabric-block-view-api-v2":"*"},"provides":["indium"]}"#;
     fn errors(v: &[Entry]) -> Vec<Problem> {
@@ -301,6 +317,23 @@ pub(crate) mod tests {
         let e = errors(&[fab("s.jar", SODIUM), fab("i.jar", iris)]);
         assert_eq!(e.len(), 2, "{e:?}");
         assert!(e.iter().all(|p| matches!(p.fix, Fix::Install { .. }) && p.title.contains("Fabric API")));
+    }
+    #[test]
+    fn fml_accepts_the_sister_version() {
+        let dep = |mc: &str| {
+            let m = ModMeta { id: "jei".into(), version: "19".into(), name: "JEI".into(), deps: vec![Dep { id: "minecraft".into(), kind: DepKind::Required, req: Req::Maven("[1.21, 1.21.1)".into()) }], ..Default::default() };
+            let e = Entry { file: "jei.jar".into(), enabled: true, info: JarInfo { metas: vec![(LoaderKind::NeoForge, vec![m])], ..Default::default() } };
+            diagnose(&[e], &Env { minecraft: mc.into(), loader: LoaderKind::NeoForge, loader_version: "21.1.268".into(), java: 21, mixin_extras: String::new() }).len()
+        };
+        assert_eq!((dep("1.21.1"), dep("1.21.4")), (0, 1));
+    }
+    #[test]
+    fn loader_brings_mixinextras() {
+        let old = r#"{"id":"mixinextras","version":"0.5.4","name":"MixinExtras"}"#;
+        let lith = r#"{"id":"lithium","version":"0.26.6","name":"Lithium","depends":{"mixinextras":">=0.5.5"}}"#;
+        let v = [fab("old.jar", old), fab("l.jar", lith)];
+        let n = |x: &str| diagnose(&v, &Env { mixin_extras: x.into(), ..env() }).len();
+        assert_eq!((n("0.5.5"), n("0.5.3"), n("")), (0, 1, 0));
     }
     #[test]
     fn iris_breaks_sodium() {
