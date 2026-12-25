@@ -1,0 +1,74 @@
+import { ListView } from "std-widgets.slint";
+import { Th, Icons, H, B, Px, Pic, Btn, Field, Drop, Bar, RowBase, Empty, PageHead } from "../widgets.slint";
+import { App, Act, Cfg } from "../state.slint";
+
+export component InstancesPage inherits VerticalLayout {
+    padding: 24px; padding-left: 32px; padding-right: 32px; spacing: 16px;
+    PageHead {
+        title: @tr("Instancias");
+        Btn { text: @tr("Importar"); icon: Icons.download; clicked => { Act.act("import.open", "", ""); } }
+        Btn { text: @tr("Crear"); kind: "action"; icon: Icons.plus; clicked => { Act.act("create.open", "", ""); } }
+    }
+    if App.instance-count > 0 : HorizontalLayout {
+        spacing: 8px; vertical-stretch: 0;
+        Field { text <=> App.inst-query; find: App.find; placeholder: @tr("Buscar por nombre o versión"); icon: Icons.search; edited => { Act.act("inst.filter", "", ""); } }
+        Drop {
+            max-width: 220px;
+            label: @tr("Orden");
+            current: App.inst-sort;
+            model: [{ id: "name", label: @tr("Por nombre"), detail: "" }, { id: "last", label: @tr("Última partida"), detail: "" }, { id: "time", label: @tr("Más jugadas"), detail: "" }, { id: "version", label: @tr("Por versión"), detail: "" }];
+            picked(v) => { App.inst-sort = v; Act.act("inst.filter", "", ""); }
+        }
+    }
+    if App.instance-count == 0 : Empty {
+        icon: Icons.chest;
+        title: @tr("Aún no tienes instancias");
+        text: @tr("Crea una o importa las que ya tengas en otro launcher.");
+        action: @tr("Crear instancia");
+        acted => { Act.act("create.open", "", ""); }
+    }
+    if App.instance-count > 0 && App.instances.length == 0 : Empty { icon: Icons.search; title: @tr("Ninguna coincide"); text: @tr("Prueba con otra búsqueda."); }
+    if App.instances.length > 0 : Rectangle {
+        vertical-stretch: 1;
+        lv := ListView {
+            width: parent.width - 16px; height: parent.height;
+            vertical-scrollbar-policy: always-off; horizontal-scrollbar-policy: always-off;
+            for r[i] in App.instances : Rectangle {
+                height: r.head ? 36px : Th.row;
+                if r.head : Rectangle {
+                    background: gt.has-hover ? Th.raised.with-alpha(0.4) : transparent;
+                    HorizontalLayout {
+                        padding-left: 4px; spacing: 8px;
+                        VerticalLayout { alignment: center; Px { source: r.open ? Icons.down : Icons.right; tint: Th.dim; } }
+                        H { text: r.name; color: Th.dim; }
+                        B { text: r.count; color: Th.dim; font-size: 13px; horizontal-stretch: 1; }
+                    }
+                    gt := TouchArea { mouse-cursor: pointer; clicked => { Act.act("inst.fold", r.name, ""); } }
+                }
+                if !r.head : rb := RowBase {
+                    index: i; label: r.name; on: r.id == App.sel.id;
+                    clicked => { Act.act("select", r.id, ""); }
+                    opened => { Act.act("play", r.id, ""); }
+                    menu => { Act.act("inst.menu", r.id, self.menu-x / 1px + "," + self.menu-y / 1px); }
+                    HorizontalLayout {
+                        padding-left: 14px; padding-right: 8px; spacing: 12px;
+                        VerticalLayout { alignment: center; Pic { source: r.icon; size: 32px; } }
+                        VerticalLayout {
+                            alignment: center; spacing: 2px; horizontal-stretch: 1;
+                            B { text: r.name; font-weight: 700; }
+                            B { text: r.line; color: Th.dim; font-size: 13px; }
+                        }
+                        if r.running : H { text: @tr("En ejecución"); color: Th.ok; }
+                        if r.slot > 0 && App.w > 760px : VerticalLayout { alignment: center; Rectangle { width: 24px; height: 24px; background: Th.line; H { text: r.slot; color: Th.dim; } } }
+                        if App.w > 700px : B { width: 110px; text: r.last; color: Th.dim; font-size: 13px; horizontal-alignment: right; }
+                        if Cfg.playtime : B { width: 90px; text: r.time; color: Th.dim; font-size: 13px; horizontal-alignment: right; }
+                        VerticalLayout { alignment: center; Btn { width: 36px; height: 32px; icon: r.running ? Icons.stop : Icons.play; kind: r.running ? "normal" : "action"; tip: r.running ? @tr("Detener") : r.ready ? @tr("Jugar") : @tr("Instalar y jugar"); clicked => { Act.act(r.running ? "stop" : "play", r.id, ""); } } }
+                        VerticalLayout { alignment: center; Btn { width: 36px; height: 32px; icon: Icons.pencil; tip: @tr("Editar"); clicked => { Act.act("edit", r.id, ""); } } }
+                        VerticalLayout { alignment: center; mb := Btn { width: 36px; height: 32px; icon: Icons.dots; tip: @tr("Más acciones"); clicked => { Act.act("inst.menu", r.id, (mb.absolute-position.x - 180px) / 1px + "," + (mb.absolute-position.y + 34px) / 1px); } } }
+                    }
+                }
+            }
+        }
+        Bar { x: parent.width - 12px; height: parent.height; total: lv.content-height; page: lv.visible-height; pos <=> lv.content-y; }
+    }
+}

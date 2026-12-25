@@ -1,0 +1,142 @@
+import { ListView } from "std-widgets.slint";
+import { Th, Icons, H, B, P, Px, Pic, Btn, Block, Field, Drop, Toggle, Bar, Scroll, Tab, RowBase, Empty, Notice, PageHead } from "../widgets.slint";
+import { App, Act, Ex } from "../state.slint";
+
+component Detail inherits VerticalLayout {
+    padding: 24px; padding-left: 32px; padding-right: 32px; padding-top: 16px; spacing: 12px;
+    HorizontalLayout {
+        spacing: 12px; vertical-stretch: 0; height: 56px;
+        VerticalLayout { alignment: center; Btn { width: 36px; icon: Icons.left; tip: @tr("Volver a los resultados"); clicked => { Ex.open = ""; } } }
+        VerticalLayout { alignment: center; Pic { source: Ex.icon; size: 48px; } }
+        VerticalLayout { alignment: center; horizontal-stretch: 1; H { text: Ex.title; size: 24px; height: 26px; } B { text: Ex.stats; color: Th.dim; font-size: 13px; } }
+        VerticalLayout { alignment: center; Btn { kind: "action"; icon: Ex.have ? Icons.check : Icons.download; text: Ex.have ? @tr("Instalado") : @tr("Instalar"); enabled: !Ex.have && !Ex.detail-busy; clicked => { Act.act("ex.install", Ex.open, ""); } } }
+    }
+    P { text: Ex.text; color: Th.text; vertical-stretch: 0; }
+    Rectangle {
+        height: 40px; vertical-stretch: 0;
+        Rectangle { y: parent.height - 2px; height: 2px; background: Th.line; }
+        HorizontalLayout {
+            alignment: start;
+            Tab { text: @tr("Descripción"); on: Ex.tab == "about"; clicked => { Ex.tab = "about"; } }
+            if Ex.gallery.length > 0 : Tab { text: @tr("Galería"); on: Ex.tab == "gallery"; clicked => { Ex.tab = "gallery"; } }
+            Tab { text: @tr("Versiones"); on: Ex.tab == "versions"; clicked => { Ex.tab = "versions"; } }
+            if Ex.deps.length > 0 : Tab { text: @tr("Dependencias"); on: Ex.tab == "deps"; clicked => { Ex.tab = "deps"; } }
+        }
+    }
+    if Ex.detail-busy : Empty { vertical-stretch: 1; icon: Icons.clock; title: @tr("Cargando"); }
+    if !Ex.detail-busy && Ex.tab == "about" : Scroll {
+        vertical-stretch: 1;
+        VerticalLayout {
+            spacing: 6px; padding-bottom: 24px;
+            HorizontalLayout { spacing: 8px; alignment: start; padding-bottom: 8px; for l in Ex.links : Btn { text: l.label; icon: Icons.link; clicked => { Act.act("url", l.id, ""); } } }
+            for d in Ex.body : Text {
+                text: d.kind == 3 ? "·  " + d.text : d.text;
+                font-family: d.kind == 1 ? Th.pixel : d.kind == 4 ? Th.mono : Th.read;
+                font-size: d.kind == 1 ? Th.px-font(24px) : d.kind == 4 ? 13px : 14px;
+                font-weight: d.kind == 2 ? 700 : 400;
+                color: d.kind == 1 || d.kind == 2 ? Th.text : Th.dim;
+                wrap: word-wrap;
+            }
+        }
+    }
+    if !Ex.detail-busy && Ex.tab == "gallery" : Scroll {
+        vertical-stretch: 1;
+        VerticalLayout { spacing: 12px; for g in Ex.gallery : Rectangle { height: 324px; background: Th.line; Image { x: 2px; y: 2px; width: 568px; height: 320px; source: g; } } }
+    }
+    if !Ex.detail-busy && Ex.tab == "versions" : Rectangle {
+        vertical-stretch: 1;
+        if Ex.versions.length == 0 : Empty { icon: Icons.info; title: @tr("Sin versiones para esta instancia"); text: @tr("Elige otra instancia arriba o cambia su versión."); }
+        vl := ListView {
+            width: parent.width - 16px; height: parent.height;
+            vertical-scrollbar-policy: always-off; horizontal-scrollbar-policy: always-off;
+            for v[i] in Ex.versions : Rectangle {
+                height: 48px;
+                background: mod(i, 2) == 0 ? Th.panel : transparent;
+                HorizontalLayout {
+                    padding-left: 12px; padding-right: 8px; spacing: 10px;
+                    VerticalLayout { alignment: center; spacing: 2px; horizontal-stretch: 1; B { text: v.name; font-weight: 700; } B { text: v.line; color: Th.dim; font-size: 13px; } }
+                    if v.pre : H { text: @tr("Preliminar"); color: Th.warn; }
+                    VerticalLayout { alignment: center; Btn { height: 32px; text: v.have ? @tr("Instalada") : @tr("Instalar"); enabled: !v.have; clicked => { Act.act("ex.install", Ex.open, v.id); } } }
+                }
+            }
+        }
+        Bar { x: parent.width - 12px; height: parent.height; total: vl.content-height; page: vl.visible-height; pos <=> vl.content-y; }
+    }
+    if !Ex.detail-busy && Ex.tab == "deps" : Scroll {
+        vertical-stretch: 1;
+        VerticalLayout {
+            for d[i] in Ex.deps : RowBase { height: 44px; index: i; label: d.title; clicked => { Act.act("ex.open", d.id, ""); } HorizontalLayout { padding-left: 14px; padding-right: 12px; B { text: d.title; horizontal-stretch: 1; } B { text: d.kind; color: Th.dim; font-size: 13px; } } }
+        }
+    }
+}
+
+export component ExplorePage inherits Rectangle {
+    property <bool> wide: App.w > 860px;
+    if Ex.open != "" : Detail {}
+    if Ex.open == "" : VerticalLayout {
+        padding: 24px; padding-left: 32px; padding-right: 32px; spacing: 12px;
+        HorizontalLayout {
+            spacing: 8px; vertical-stretch: 0; height: 40px;
+            H { text: @tr("Explorar"); size: 40px; horizontal-stretch: 1; }
+            B { text: Ex.kind == "modpack" ? "" : @tr("Para"); color: Th.dim; }
+            if Ex.kind != "modpack" : Drop { width: 280px; label: @tr("Instancia"); model: Ex.targets; current: Ex.target; empty: @tr("Sin instancias"); picked(v) => { Ex.target = v; Act.act("ex.target", "", ""); } }
+            if Ex.kind == "datapack" : Drop { width: 180px; label: @tr("Mundo"); model: Ex.worlds; current: Ex.world; empty: @tr("Sin mundos"); picked(v) => { Ex.world = v; } }
+        }
+        HorizontalLayout {
+            spacing: 8px; vertical-stretch: 0;
+            for k in [{ id: "mod", label: @tr("Mods") }, { id: "modpack", label: @tr("Modpacks") }, { id: "resourcepack", label: @tr("Recursos") }, { id: "shader", label: @tr("Shaders") }, { id: "datapack", label: @tr("Datapacks") }] : Btn { text: k.label; on: Ex.kind == k.id; clicked => { Ex.kind = k.id; Act.act("ex.kind", "", ""); } }
+            Rectangle {}
+        }
+        HorizontalLayout {
+            spacing: 8px; vertical-stretch: 0;
+            Field { text <=> Ex.query; find: App.find; placeholder: @tr("Buscar en Modrinth"); icon: Icons.search; edited => { Act.act("ex.type", "", ""); } accepted => { Act.act("ex.search", "", ""); } }
+            Drop {
+                max-width: 200px; label: @tr("Orden"); current: Ex.sort;
+                model: [{ id: "relevance", label: @tr("Relevancia"), detail: "" }, { id: "downloads", label: @tr("Más descargados"), detail: "" }, { id: "updated", label: @tr("Actualizados"), detail: "" }, { id: "newest", label: @tr("Nuevos"), detail: "" }];
+                picked(v) => { Ex.sort = v; Act.act("ex.search", "", ""); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 16px; vertical-stretch: 1;
+            if root.wide && Ex.cats.length > 0 : Rectangle {
+                width: 180px;
+                Scroll {
+                    VerticalLayout {
+                        for c in Ex.cats : Toggle { text: c.label; on: c.on; toggled => { Act.act("ex.cat", c.id, ""); } }
+                    }
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                if Ex.error != "" : VerticalLayout { alignment: start; Notice { title: Ex.error; action: @tr("Reintentar"); acted => { Act.act("ex.search", "", ""); } } }
+                if Ex.error == "" && Ex.hits.length == 0 : Empty { icon: Ex.busy ? Icons.clock : Icons.search; title: Ex.busy ? @tr("Buscando") : @tr("Sin resultados"); text: Ex.busy ? "" : @tr("Prueba con otras palabras o quita filtros."); }
+                if Ex.error == "" && Ex.hits.length > 0 : Rectangle {
+                    lv := ListView {
+                        width: parent.width - 16px; height: parent.height;
+                        vertical-scrollbar-policy: always-off; horizontal-scrollbar-policy: always-off;
+                        // Al acercarse al final se pide la página siguiente.
+                        changed content-y => { if (Ex.more && !Ex.busy && -self.content-y + self.visible-height * 2 > self.content-height) { Act.act("ex.more", "", ""); } }
+                        for h[i] in Ex.hits : RowBase {
+                            height: 64px;
+                            index: i; label: h.title;
+                            clicked => { Act.act("ex.open", h.id, ""); }
+                            HorizontalLayout {
+                                padding-left: 14px; padding-right: 8px; spacing: 12px;
+                                VerticalLayout { alignment: center; Pic { source: h.icon; size: 48px; } }
+                                VerticalLayout {
+                                    alignment: center; spacing: 3px; horizontal-stretch: 1;
+                                    HorizontalLayout { spacing: 8px; B { text: h.title; font-weight: 700; } B { text: h.by; color: Th.dim; font-size: 13px; horizontal-stretch: 1; } }
+                                    B { text: h.text; color: Th.dim; font-size: 13px; }
+                                }
+                                if App.w > 720px : VerticalLayout { alignment: center; spacing: 3px; width: 92px; B { text: h.downloads; font-size: 13px; horizontal-alignment: right; } B { text: h.date; color: Th.dim; font-size: 13px; horizontal-alignment: right; } }
+                                VerticalLayout { alignment: center; Btn { width: 104px; text: h.have ? @tr("Instalado") : @tr("Instalar"); enabled: !h.have; clicked => { Act.act("ex.install", h.id, ""); } } }
+                            }
+                        }
+                    }
+                    Bar { x: parent.width - 12px; height: parent.height; total: lv.content-height; page: lv.visible-height; pos <=> lv.content-y; }
+                }
+            }
+        }
+        B { text: Ex.total; color: Th.dim; font-size: 13px; vertical-stretch: 0; }
+    }
+}

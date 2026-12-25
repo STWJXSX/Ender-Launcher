@@ -1,0 +1,1048 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+msgid "1 elegido"
+msgstr "1 selected"
+
+msgid "Abrir"
+msgstr "Open"
+
+msgid "Abrir carpeta"
+msgstr "Open folder"
+
+msgid "Acceso rápido"
+msgstr "Quick access"
+
+msgid "Acerca de"
+msgstr "About"
+
+msgid "Activa «Skin y capa locales» en Editar, Contenido, Cliente. La ven quienes jueguen desde este equipo; los servidores no la reciben."
+msgstr "Turn on “Local skin and cape” in Edit, Content, Client. Anyone playing from this computer sees it; servers don't receive it."
+
+msgid "Activar"
+msgstr "Enable"
+
+msgid "Activar todo"
+msgstr "Enable all"
+
+msgid "Activar {}"
+msgstr "Enable {}"
+
+msgid "Activos"
+msgstr "Enabled"
+
+msgid "Actualizados"
+msgstr "Updated"
+
+msgid "Actualizar"
+msgstr "Update"
+
+msgid "Actualizar 1"
+msgstr "Update 1"
+
+msgid "Actualizar {}"
+msgstr "Update {}"
+
+msgid "Ahora funciona"
+msgstr "It works now"
+
+msgid "Ajustes"
+msgstr "Settings"
+
+msgid "Al cerrar el juego"
+msgstr "After the game closes"
+
+msgid "Al empezar a jugar"
+msgstr "When you start playing"
+
+msgid "Al terminar"
+msgstr "When you finish"
+
+msgid "Alto"
+msgstr "Height"
+
+msgid "Analizar el último fallo"
+msgstr "Analyze the latest crash"
+
+msgid "Ancho"
+msgstr "Width"
+
+msgid "Animación de la escena"
+msgstr "Scene animation"
+
+msgid "Anterior"
+msgstr "Previous"
+
+msgid "Antes de cambiar nada verás qué mods tienen versión."
+msgstr "Before anything changes you'll see which mods have a version."
+
+msgid "Antes de jugar"
+msgstr "Before playing"
+
+msgid "Antiguas"
+msgstr "Old versions"
+
+msgid "Apagar todo"
+msgstr "Turn all off"
+
+msgid "Argumentos de Java"
+msgstr "Java arguments"
+
+msgid "Arreglar todo"
+msgstr "Fix all"
+
+msgid "Aspecto"
+msgstr "Appearance"
+
+msgid "Atenuar la escena"
+msgstr "Dim the scene"
+
+msgid "Atrás"
+msgstr "Back"
+
+msgid "Automática"
+msgstr "Automatic"
+
+msgid "Automática: {} GB"
+msgstr "Automatic: {} GB"
+
+msgid "Automático"
+msgstr "Automatic"
+
+msgid "Automático descarga el que pide cada versión."
+msgstr "Automatic downloads the one each version needs."
+
+msgid "Automático usa el que recomienda cada versión de Minecraft. Cámbialo solo si notas tirones."
+msgstr "Automatic uses what each Minecraft version recommends. Change it only if you notice stutter."
+
+msgid "Avisar al terminar una tarea"
+msgstr "Notify when a task finishes"
+
+msgid "Avisos"
+msgstr "Warnings"
+
+msgid "Añadir"
+msgstr "Add"
+
+msgid "Añadir capa"
+msgstr "Add cape"
+
+msgid "Añadir fichero"
+msgstr "Add file"
+
+msgid "Añadir perfil"
+msgstr "Add profile"
+
+msgid "Añadir servidor"
+msgstr "Add server"
+
+msgid "Añadir skin"
+msgstr "Add skin"
+
+msgid "Añadir un .jar o .zip del disco"
+msgstr "Add a .jar or .zip from disk"
+
+msgid "Aún no hay capturas"
+msgstr "No screenshots yet"
+
+msgid "Aún no hay mundos"
+msgstr "No worlds yet"
+
+msgid "Aún no hay servidores"
+msgstr "No servers yet"
+
+msgid "Aún no tienes instancias"
+msgstr "You don't have any instances yet"
+
+msgid "Aún no tienes mods"
+msgstr "You don't have any mods yet"
+
+msgid "Aún no tienes packs de recursos"
+msgstr "You don't have any resource packs yet"
+
+msgid "Aún no tienes shaders"
+msgstr "You don't have any shaders yet"
+
+msgid "Baja el número si tu conexión se satura."
+msgstr "Lower it if your connection gets saturated."
+
+msgid "Bajar"
+msgstr "Move down"
+
+msgid "Barra de acceso rápido"
+msgstr "Quick access bar"
+
+msgid "Barra de título del sistema"
+msgstr "System title bar"
+
+msgid "Betas"
+msgstr "Betas"
+
+msgid "Borrar"
+msgstr "Delete"
+
+msgid "Borrar copia"
+msgstr "Delete backup"
+
+msgid "Borrar perfil"
+msgstr "Delete profile"
+
+msgid "Borrar tema"
+msgstr "Delete theme"
+
+msgid "Brazos de 3 píxeles"
+msgstr "3-pixel arms"
+
+msgid "Brazos de 4 píxeles"
+msgstr "4-pixel arms"
+
+msgid "Buscando"
+msgstr "Searching"
+
+msgid "Buscando el mod culpable, intento {}"
+msgstr "Finding the faulty mod, attempt {}"
+
+msgid "Buscar"
+msgstr "Search"
+
+msgid "Buscar actualizaciones"
+msgstr "Check for updates"
+
+msgid "Buscar el mod culpable"
+msgstr "Find the faulty mod"
+
+msgid "Buscar en Modrinth"
+msgstr "Search Modrinth"
+
+msgid "Buscar en esta lista"
+msgstr "Search this list"
+
+msgid "Buscar por nombre o versión"
+msgstr "Search by name or version"
+
+msgid "Buscar un ajuste"
+msgstr "Search settings"
+
+msgid "Buscar versiones"
+msgstr "Find versions"
+
+msgid "Cada instancia tiene su versión, sus mods y sus mundos."
+msgstr "Each instance has its own version, mods and worlds."
+
+msgid "Cada instancia tiene su versión, sus mods y sus mundos. Hemos encontrado {} en este equipo."
+msgstr "Each instance has its own version, mods and worlds. We found {} on this computer."
+
+msgid "Cada módulo se instala con un mod de Modrinth que encaje con tu versión. Se configuran dentro del juego."
+msgstr "Each module is installed using a Modrinth mod that fits your version. You configure them in the game."
+
+msgid "Calculando"
+msgstr "Calculating"
+
+msgid "Cambia el color de detalle cuando esta instancia está elegida."
+msgstr "Changes the accent color while this instance is selected."
+
+msgid "Cambiar"
+msgstr "Change"
+
+msgid "Cambiar icono"
+msgstr "Change icon"
+
+msgid "Cambiar nombre"
+msgstr "Rename"
+
+msgid "Cancelado"
+msgstr "Cancelled"
+
+msgid "Cancelar"
+msgstr "Cancel"
+
+msgid "Capas"
+msgstr "Capes"
+
+msgid "Capturas"
+msgstr "Screenshots"
+
+msgid "Cargando"
+msgstr "Loading"
+
+msgid "Carpeta de datos"
+msgstr "Data folder"
+
+msgid "Cerrar"
+msgstr "Close"
+
+msgid "Cerrar la ventana"
+msgstr "Close the window"
+
+msgid "Cerrar libera casi toda la memoria mientras juegas."
+msgstr "Closing frees almost all the memory while you play."
+
+msgid "Cierra el juego antes"
+msgstr "Close the game first"
+
+msgid "Cliente"
+msgstr "Client"
+
+msgid "Clásico"
+msgstr "Classic"
+
+msgid "Color"
+msgstr "Color"
+
+msgid "Color de detalle"
+msgstr "Accent color"
+
+msgid "Color propio"
+msgstr "Own color"
+
+msgid "Como el sistema"
+msgstr "Same as system"
+
+msgid "Compacta"
+msgstr "Compact"
+
+msgid "Compartir"
+msgstr "Share"
+
+msgid "Comprobando"
+msgstr "Checking"
+
+msgid "Comprueba todos los ficheros del juego y descarga los que fallen. No toca tus mundos ni tus mods."
+msgstr "Checks every game file and downloads the broken ones. Your worlds and mods stay untouched."
+
+msgid "Con 0 decide Minecraft."
+msgstr "0 lets Minecraft decide."
+
+msgid "Con actualización"
+msgstr "With an update"
+
+msgid "Con problemas"
+msgstr "With problems"
+
+msgid "Contenido"
+msgstr "Content"
+
+msgid "Contraste bajo: cuesta leerlo."
+msgstr "Low contrast: it's hard to read."
+
+msgid "Copia"
+msgstr "Back up"
+
+msgid "Copia de los ajustes"
+msgstr "Settings backup"
+
+msgid "Copiar"
+msgstr "Copy"
+
+msgid "Copiar también mods y configuración"
+msgstr "Copy mods and settings too"
+
+msgid "Copiar, sin datos personales"
+msgstr "Copy, without personal data"
+
+msgid "Copias de seguridad"
+msgstr "Backups"
+
+msgid "Crea una o importa las que ya tengas en otro launcher."
+msgstr "Create one or import the ones you have in another launcher."
+
+msgid "Crear"
+msgstr "Create"
+
+msgid "Crear instancia"
+msgstr "Create instance"
+
+msgid "Crear tema"
+msgstr "Create theme"
+
+msgid "Crear una"
+msgstr "Create one"
+
+msgid "Cuentas"
+msgstr "Accounts"
+
+msgid "Cómoda"
+msgstr "Comfortable"
+
+msgid "Datapacks"
+msgstr "Data packs"
+
+msgid "Datapacks de {}"
+msgstr "Data packs in {}"
+
+msgid "Datos"
+msgstr "Data"
+
+msgid "De 3 a 16 letras, números o _. Es un perfil local: no necesita cuenta. Si lo cambias más tarde, los mundos te tratarán como a otro jugador."
+msgstr "3 to 16 letters, numbers or _. It's a local profile: no account needed. If you change it later, your worlds will treat you as a different player."
+
+msgid "Deja aquí tus .jar y podrás activarlos en cualquier instancia."
+msgstr "Drop your .jar files here and enable them in any instance."
+
+msgid "Dejar abierta"
+msgstr "Keep it open"
+
+msgid "Dejarlo"
+msgstr "Stop here"
+
+msgid "Del launcher"
+msgstr "From the launcher"
+
+msgid "Densidad"
+msgstr "Density"
+
+msgid "Dependencias"
+msgstr "Dependencies"
+
+msgid "Derecha"
+msgstr "Right"
+
+msgid "Desactiva los mods por mitades y te pregunta tras cada intento. Al final todo vuelve a su sitio."
+msgstr "Disables half the mods at a time and asks you after each try. Everything goes back to normal at the end."
+
+msgid "Desactivados"
+msgstr "Disabled"
+
+msgid "Desactivar"
+msgstr "Disable"
+
+msgid "Descargando {} %"
+msgstr "Downloading {}%"
+
+msgid "Descargas"
+msgstr "Downloads"
+
+msgid "Descargas a la vez"
+msgstr "Simultaneous downloads"
+
+msgid "Descartar"
+msgstr "Discard"
+
+msgid "Descripción"
+msgstr "Description"
+
+msgid "Deshacer"
+msgstr "Undo"
+
+msgid "Detener"
+msgstr "Stop"
+
+msgid "Diagnosticar"
+msgstr "Diagnose"
+
+msgid "Dirección"
+msgstr "Address"
+
+msgid "Editar"
+msgstr "Edit"
+
+msgid "Editar servidor"
+msgstr "Edit server"
+
+msgid "El enlace está en el portapapeles."
+msgstr "The link is in your clipboard."
+
+msgid "El registro aparece aquí mientras juegas."
+msgstr "The log shows up here while you play."
+
+msgid "El registro no coincide con ningún fallo conocido. Si usas mods, busca cuál lo provoca."
+msgstr "The log doesn't match any known crash. If you use mods, find out which one causes it."
+
+msgid "Elegir loader"
+msgstr "Choose loader"
+
+msgid "Elegir otro"
+msgstr "Choose another"
+
+msgid "Elige otra instancia arriba o cambia su versión."
+msgstr "Pick another instance above or change its version."
+
+msgid "Elige un icono"
+msgstr "Choose an icon"
+
+msgid "Elige un loader para usar los módulos."
+msgstr "Choose a loader to use the modules."
+
+msgid "Elige una versión de Minecraft y juega."
+msgstr "Pick a Minecraft version and play."
+
+msgid "Empezar"
+msgstr "Start"
+
+msgid "En ejecución"
+msgstr "Running"
+
+msgid "En uso"
+msgstr "In use"
+
+msgid "Encontradas en este equipo"
+msgstr "Found on this computer"
+
+msgid "Entrar"
+msgstr "Join"
+
+msgid "Envoltorio"
+msgstr "Wrapper"
+
+msgid "Envoltorio (va delante de Java)"
+msgstr "Wrapper (goes before Java)"
+
+msgid "Equilibrado. Bueno con poca memoria"
+msgstr "Balanced. Good with little memory"
+
+msgid "Errores"
+msgstr "Errors"
+
+msgid "Escena"
+msgstr "Scene"
+
+msgid "Escribe una instancia, un ajuste o una acción"
+msgstr "Type an instance, a setting or an action"
+
+msgid "Espacio usado"
+msgstr "Space used"
+
+msgid "Esta versión no permite entrar directo a un mundo: hace falta la 1.20 o posterior."
+msgstr "This version can't open a world directly: 1.20 or later is needed."
+
+msgid "Este mundo no tiene datapacks."
+msgstr "This world has no data packs."
+
+msgid "Explora Modrinth o arrastra aquí un fichero."
+msgstr "Browse Modrinth or drop a file here."
+
+msgid "Explorar"
+msgstr "Browse"
+
+msgid "Exportar"
+msgstr "Export"
+
+msgid "Exportar la lista"
+msgstr "Export the list"
+
+msgid "Filtro"
+msgstr "Filter"
+
+msgid "Fino"
+msgstr "Slim"
+
+msgid "Fuente de lectura en todas partes"
+msgstr "Reading font everywhere"
+
+msgid "Fuentes: Jersey 10 y Atkinson Hyperlegible Next, con licencia OFL. Contenido: Modrinth. Registros compartidos: mclo.gs."
+msgstr "Fonts: Jersey 10 and Atkinson Hyperlegible Next, under the OFL license. Content: Modrinth. Shared logs: mclo.gs."
+
+msgid "Galería"
+msgstr "Gallery"
+
+msgid "General"
+msgstr "General"
+
+msgid "Grupo"
+msgstr "Group"
+
+msgid "Gráficos y rendimiento"
+msgstr "Graphics and performance"
+
+msgid "Guardar"
+msgstr "Save"
+
+msgid "Guardar tema"
+msgstr "Save theme"
+
+msgid "Ha vuelto a fallar"
+msgstr "It failed again"
+
+msgid "Hacer una copia de seguridad"
+msgstr "Make a backup"
+
+msgid "Icono"
+msgstr "Icon"
+
+msgid "Idioma"
+msgstr "Language"
+
+msgid "Idioma y tema"
+msgstr "Language and theme"
+
+msgid "Igual que el ajuste general"
+msgstr "Same as the general setting"
+
+msgid "Importar"
+msgstr "Import"
+
+msgid "Importar mundo"
+msgstr "Import world"
+
+msgid "Instalada"
+msgstr "Installed"
+
+msgid "Instalado"
+msgstr "Installed"
+
+msgid "Instalar"
+msgstr "Install"
+
+msgid "Instalar y jugar"
+msgstr "Install and play"
+
+msgid "Instancia"
+msgstr "Instance"
+
+msgid "Instancias"
+msgstr "Instances"
+
+msgid "Izquierda"
+msgstr "Left"
+
+msgid "Java encontrados"
+msgstr "Java installations found"
+
+msgid "Juega y crea uno, o importa un .zip."
+msgstr "Play and create one, or import a .zip."
+
+msgid "Juego y memoria"
+msgstr "Game and memory"
+
+msgid "Jugar"
+msgstr "Play"
+
+msgid "Jugar de todos modos"
+msgstr "Play anyway"
+
+msgid "Jugar en este mundo"
+msgstr "Play in this world"
+
+msgid "Jugar igual"
+msgstr "Play anyway"
+
+msgid "La que usan las instancias sin escena propia."
+msgstr "Used by instances without their own scene."
+
+msgid "Limpiar"
+msgstr "Clear"
+
+msgid "Limpiar lo que no se usa"
+msgstr "Clean up what's unused"
+
+msgid "Loader"
+msgstr "Loader"
+
+msgid "Maximizar"
+msgstr "Maximize"
+
+msgid "Memoria"
+msgstr "Memory"
+
+msgid "Menos tirones. Pide Java 17 y más memoria"
+msgstr "Less stutter. Needs Java 17 and more memory"
+
+msgid "Minecraft y loader"
+msgstr "Minecraft and loader"
+
+msgid "Minimizar"
+msgstr "Minimize"
+
+msgid "Modpack"
+msgstr "Modpack"
+
+msgid "Modpack (.mrpack)"
+msgstr "Modpack (.mrpack)"
+
+msgid "Modpacks"
+msgstr "Modpacks"
+
+msgid "Modrinth no tiene más para esta instancia."
+msgstr "Modrinth has no more for this instance."
+
+msgid "Mods"
+msgstr "Mods"
+
+msgid "Mover"
+msgstr "Move"
+
+msgid "Mundo"
+msgstr "World"
+
+msgid "Mundos"
+msgstr "Worlds"
+
+msgid "Más acciones"
+msgstr "More actions"
+
+msgid "Más descargados"
+msgstr "Most downloaded"
+
+msgid "Más jugadas"
+msgstr "Most played"
+
+msgid "Módulos de HUD y utilidades del launcher"
+msgstr "The launcher's HUD and utility modules"
+
+msgid "Nada con ese filtro"
+msgstr "Nothing matches that filter"
+
+msgid "Nada con ese nombre"
+msgstr "Nothing with that name"
+
+msgid "Nada en marcha. Las descargas e instalaciones aparecen aquí."
+msgstr "Nothing running. Downloads and installs show up here."
+
+msgid "Nada que mostrar"
+msgstr "Nothing to show"
+
+msgid "Navegación"
+msgstr "Navigation"
+
+msgid "Ninguna coincide"
+msgstr "No matches"
+
+msgid "Ninguno"
+msgstr "None"
+
+msgid "Ninguno. Se descargará al instalar una versión."
+msgstr "None. It'll be downloaded when you install a version."
+
+msgid "Nivel"
+msgstr "Level"
+
+msgid "No"
+msgstr "No"
+
+msgid "No existe para esta versión"
+msgstr "Not available for this version"
+
+msgid "No hacer nada"
+msgstr "Do nothing"
+
+msgid "No hay otras versiones"
+msgstr "No other versions"
+
+msgid "No hay una causa clara."
+msgstr "There's no clear cause."
+
+msgid "Nombre"
+msgstr "Name"
+
+msgid "Nombre del tema"
+msgstr "Theme name"
+
+msgid "Nombre y grupo"
+msgstr "Name and group"
+
+msgid "Noticias de Minecraft"
+msgstr "Minecraft news"
+
+msgid "Nuevos"
+msgstr "New"
+
+msgid "Ocultar noticias"
+msgstr "Hide news"
+
+msgid "Orden"
+msgstr "Sort"
+
+msgid "Ordénalas u oculta las que no uses."
+msgstr "Reorder them or hide the ones you don't use."
+
+msgid "Otra carpeta"
+msgstr "Another folder"
+
+msgid "Pantalla completa"
+msgstr "Full screen"
+
+msgid "Pantalla de inicio"
+msgstr "Start screen"
+
+msgid "Para"
+msgstr "For"
+
+msgid "Para verla dentro del juego hace falta un mod."
+msgstr "Seeing it in the game requires a mod."
+
+msgid "Paso {} de 3"
+msgstr "Step {} of 3"
+
+msgid "Perfil de jugador"
+msgstr "Player profile"
+
+msgid "Perfil: {}"
+msgstr "Profile: {}"
+
+msgid "Perfiles de jugador"
+msgstr "Player profiles"
+
+msgid "Perfiles locales, sin cuenta en línea. Cambiar el nombre cambia el identificador y, con él, tu inventario en los mundos."
+msgstr "Local profiles, no online account. Changing the name changes the identifier and, with it, your inventory in worlds."
+
+msgid "Por nombre"
+msgstr "By name"
+
+msgid "Por versión"
+msgstr "By version"
+
+msgid "Preliminar"
+msgstr "Pre-release"
+
+msgid "Preparando"
+msgstr "Getting ready"
+
+msgid "Probar ahora"
+msgstr "Try now"
+
+msgid "Prueba con otra búsqueda."
+msgstr "Try another search."
+
+msgid "Prueba con otras palabras o quita filtros."
+msgstr "Try other words or remove filters."
+
+msgid "Pulsa 1–9 para elegir e Intro para jugar"
+msgstr "Press 1–9 to choose and Enter to play"
+
+msgid "Pulsa F2 dentro del juego y aparecerán aquí."
+msgstr "Press F2 in the game and they'll show up here."
+
+msgid "Quitar"
+msgstr "Remove"
+
+msgid "Quitar el color propio"
+msgstr "Remove the own color"
+
+msgid "Ranura {} vacía"
+msgstr "Slot {}, empty"
+
+msgid "Recolector de basura"
+msgstr "Garbage collector"
+
+msgid "Recursos"
+msgstr "Resources"
+
+msgid "Reducir movimiento"
+msgstr "Reduce motion"
+
+msgid "Registro"
+msgstr "Log"
+
+msgid "Registros"
+msgstr "Logs"
+
+msgid "Reintentar"
+msgstr "Retry"
+
+msgid "Relevancia"
+msgstr "Relevance"
+
+msgid "Rendimiento"
+msgstr "Performance"
+
+msgid "Reparar"
+msgstr "Repair"
+
+msgid "Restaurar"
+msgstr "Restore"
+
+msgid "Revisar 1 problema"
+msgstr "Review 1 problem"
+
+msgid "Revisar {} problemas"
+msgstr "Review {} problems"
+
+msgid "Saltar"
+msgstr "Skip"
+
+msgid "Se copia: la instalación original no se toca."
+msgstr "It's a copy: the original installation stays untouched."
+
+msgid "Se ejecutan en una terminal del sistema con tus permisos. Pon solo lo que conozcas."
+msgstr "They run in a system shell with your permissions. Only use what you know."
+
+msgid "Se guardan en la lista multijugador de la instancia. Con perfil local entras en los que tienen online-mode=false."
+msgstr "They're saved to the instance's multiplayer list. With a local profile you can join those with online-mode=false."
+
+msgid "Secciones"
+msgstr "Sections"
+
+msgid "Seguir el final"
+msgstr "Follow the end"
+
+msgid "Separadas por espacios: NOMBRE=valor"
+msgstr "Separated by spaces: NAME=value"
+
+msgid "Servidores"
+msgstr "Servers"
+
+msgid "Shaders"
+msgstr "Shaders"
+
+msgid "Si el juego falla, el diagnóstico se abre siempre."
+msgstr "If the game crashes, the diagnosis always opens."
+
+msgid "Si escribes los tuyos, sustituyen a los recomendados por Minecraft."
+msgstr "If you write your own, they replace the ones Minecraft recommends."
+
+msgid "Siguiente"
+msgstr "Next"
+
+msgid "Sin grupo"
+msgstr "No group"
+
+msgid "Sin instancias"
+msgstr "No instances"
+
+msgid "Sin mundos"
+msgstr "No worlds"
+
+msgid "Sin resultados"
+msgstr "No results"
+
+msgid "Sin versiones para esta instancia"
+msgstr "No versions for this instance"
+
+msgid "Snapshots"
+msgstr "Snapshots"
+
+msgid "Solo en esta instancia"
+msgstr "Only for this instance"
+
+msgid "Solo iconos en la navegación"
+msgstr "Icons only in the navigation"
+
+msgid "Solo si la ventana no está delante."
+msgstr "Only when the window isn't in front."
+
+msgid "Subir"
+msgstr "Move up"
+
+msgid "Suelta para instalar"
+msgstr "Drop to install"
+
+msgid "Sustituye la fuente pixelada."
+msgstr "Replaces the pixel font."
+
+msgid "Sí"
+msgstr "Yes"
+
+msgid "Tamaño de la interfaz"
+msgstr "Interface size"
+
+msgid "Tamaño de la ventana del juego"
+msgstr "Game window size"
+
+msgid "Tareas"
+msgstr "Tasks"
+
+msgid "Tema"
+msgstr "Theme"
+
+msgid "Terminado"
+msgstr "Finished"
+
+msgid "Tiempo jugado"
+msgstr "Time played"
+
+msgid "Todo"
+msgstr "Everything"
+
+msgid "Todos"
+msgstr "All"
+
+msgid "Tu nombre de jugador"
+msgstr "Your player name"
+
+msgid "Tu primera instancia"
+msgstr "Your first instance"
+
+msgid "Tus mods de cliente"
+msgstr "Your client mods"
+
+msgid "Tus skins"
+msgstr "Your skins"
+
+msgid "Un fichero con ajustes y temas."
+msgstr "One file with settings and themes."
+
+msgid "Una instancia de Prism o MultiMC, o un .minecraft"
+msgstr "A Prism or MultiMC instance, or a .minecraft folder"
+
+msgid "Usar"
+msgstr "Use"
+
+msgid "Usar como escena"
+msgstr "Use as scene"
+
+msgid "Usar la tarjeta gráfica dedicada"
+msgstr "Use the dedicated graphics card"
+
+msgid "Usar una imagen"
+msgstr "Use an image"
+
+msgid "Vacío usa el del tema."
+msgstr "Empty uses the theme's."
+
+msgid "Vacío usa los que recomienda cada versión."
+msgstr "Empty uses what each version recommends."
+
+msgid "Vanilla no carga mods."
+msgstr "Vanilla doesn't load mods."
+
+msgid "Vanilla no carga mods. Elige un loader en la pestaña Versión."
+msgstr "Vanilla doesn't load mods. Choose a loader in the Version tab."
+
+msgid "Variables de entorno"
+msgstr "Environment variables"
+
+msgid "Ventana"
+msgstr "Window"
+
+msgid "Ventana del juego"
+msgstr "Game window"
+
+msgid "Versiones"
+msgstr "Versions"
+
+msgid "Versiones, mods y miniaturas que ninguna instancia necesita"
+msgstr "Versions, mods and thumbnails no instance needs"
+
+msgid "Versión"
+msgstr "Version"
+
+msgid "Versión del loader"
+msgstr "Loader version"
+
+msgid "Versión {}. No es un producto oficial de Minecraft ni está asociado a Mojang o Microsoft."
+msgstr "Version {}. Not an official Minecraft product. Not associated with Mojang or Microsoft."
+
+msgid "Vista 3D de tu skin. Arrastra para girarla."
+msgstr "3D view of your skin. Drag to rotate it."
+
+msgid "Volver"
+msgstr "Back"
+
+msgid "Volver a abrir"
+msgstr "Open again"
+
+msgid "Volver a los resultados"
+msgstr "Back to results"
+
+msgid "Volver al general"
+msgstr "Use the general one"
+
+msgid "Vuelve al estado anterior al último cambio de mods"
+msgstr "Goes back to before the last mod change"
+
+msgid "{} elegidos"
+msgstr "{} selected"
+
+msgid "{} problemas impiden jugar"
+msgstr "{} problems prevent playing"
+
+msgid "¿Puedo cambiar?"
+msgstr "Can I change?"
+
+msgid "Órdenes"
+msgstr "Commands"
+
+msgid "Última partida"
+msgstr "Last played"

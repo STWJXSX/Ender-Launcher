@@ -1,0 +1,205 @@
+import { Th, Icons, H, B, P, Px, Pic, Btn, Block, Tip, Menu, Notice, Progress, Choice, MenuEntry } from "widgets.slint";
+export { Th, Icons, Tip, Menu }
+import { App, Act, Ed, Ex, Lib, Cfg } from "state.slint";
+import { PlayPage } from "pages/play.slint";
+import { InstancesPage } from "pages/instances.slint";
+import { EditorPage } from "pages/editor.slint";
+import { ExplorePage } from "pages/explore.slint";
+import { SkinsPage, ServersPage, ShotsPage, CrashPage } from "pages/library.slint";
+import { SettingsPage } from "pages/settings.slint";
+import { Dialogs, Palette, Tasks, MenuPopup, Welcome } from "dialogs.slint";
+export * from "state.slint";
+export { Choice, MenuEntry }
+
+component NavBtn inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> on;
+    in property <bool> small;
+    callback clicked();
+    height: 40px;
+    background: on ? Th.raised : ta.has-hover ? Th.raised.with-alpha(0.45) : transparent;
+    accessible-role: tab; accessible-label: root.text; accessible-item-selected: root.on;
+    accessible-action-default => { root.clicked(); }
+    Rectangle { x: 0; width: 4px; background: root.on ? Th.accent : transparent; }
+    if root.small : Px { source: Icons.named(root.icon); k: 1; tint: root.on ? Th.accent : Th.dim; }
+    if !root.small : HorizontalLayout {
+        padding-left: 18px; padding-right: 8px; spacing: 12px;
+        VerticalLayout { alignment: center; Px { source: Icons.named(root.icon); tint: root.on ? Th.accent : Th.dim; } }
+        H { text: root.text; size: 24px; color: root.on ? Th.accent : Th.dim; horizontal-stretch: 1; }
+    }
+    fs := FocusScope { focus-on-click: false; key-pressed(e) => { if (e.text == Key.Return || e.text == Key.Space) { root.clicked(); return accept; } reject } }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+        changed has-hover => { if (root.small) { if (self.has-hover) { Tip.show(root.text, root.absolute-position.x + root.width + 6px, root.absolute-position.y + 6px); } else { Tip.hide(root.text); } } }
+    }
+    if fs.has-focus : Rectangle { border-width: 4px; border-color: Th.text; }
+}
+component WinBtn inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> close;
+    callback clicked();
+    width: 44px;
+    background: ta.has-hover ? (root.close ? #a63a22 : Th.raised) : transparent;
+    accessible-role: button; accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Px { source: root.icon; tint: ta.has-hover && root.close ? #ffffff : ta.has-hover ? Th.text : Th.title-dim; }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+component Nav inherits Rectangle {
+    in property <bool> small;
+    width: small ? 60px : 200px;
+    horizontal-stretch: 0;
+    background: Th.panel;
+    VerticalLayout {
+        padding-top: 16px; padding-bottom: 12px; padding-right: 2px; spacing: 2px;
+        for n in App.nav : NavBtn { text: n.label; icon: n.icon; small: root.small; on: App.page == n.id || (n.id == "instances" && (App.page == "edit" || App.page == "crash")); clicked => { Act.act("page", n.id, ""); } }
+        Rectangle { vertical-stretch: 1; }
+        HorizontalLayout {
+            padding-left: root.small ? 6px : 12px; padding-right: root.small ? 4px : 10px;
+            acc := Rectangle {
+                height: root.small ? 48px : 56px;
+                accessible-role: button; accessible-label: @tr("Perfil: {}", App.player);
+                accessible-action-default => { Act.act("profile.menu", "", acc.absolute-position.x / 1px + "," + acc.absolute-position.y / 1px); }
+                Block { face: at.has-hover ? Th.raised : Th.panel; }
+                Pic { x: root.small ? 8px : 12px; source: App.face; size: 32px; }
+                if !root.small : VerticalLayout { x: 54px; width: parent.width - 62px; alignment: center; spacing: 1px; B { text: App.player; font-weight: 700; } B { text: App.player-line; font-size: 13px; color: Th.dim; } }
+                af := FocusScope { focus-on-click: false; key-pressed(e) => { if (e.text == Key.Return || e.text == Key.Space) { Act.act("profile.menu", "", acc.absolute-position.x / 1px + "," + acc.absolute-position.y / 1px); return accept; } reject } }
+                at := TouchArea { mouse-cursor: pointer; clicked => { Act.act("profile.menu", "", acc.absolute-position.x / 1px + "," + acc.absolute-position.y / 1px); } }
+                if af.has-focus : Rectangle { border-width: 4px; border-color: Th.text; }
+            }
+        }
+    }
+    Rectangle { x: Cfg.nav-right ? 0 : parent.width - 2px; width: 2px; background: Th.line; }
+}
+
+component TasksBtn inherits Rectangle {
+    width: 190px;
+    background: ta.has-hover ? Th.raised : Th.line;
+    accessible-role: button; accessible-label: @tr("Tareas");
+    HorizontalLayout {
+        padding-left: 8px; padding-right: 8px; spacing: 8px;
+        VerticalLayout { alignment: center; Px { source: App.running-tasks > 0 ? Icons.hopper : Icons.check; tint: Th.title-dim; } }
+        if App.running-tasks > 0 : VerticalLayout { alignment: center; Progress { value: App.tasks-part; } }
+        if App.running-tasks == 0 : B { text: @tr("Tareas"); color: Th.title-dim; font-size: 13px; }
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { App.tasks-open = !App.tasks-open; } }
+}
+
+export component Main inherits Window {
+    title: "Ender Launcher";
+    icon: @image-url("art/logo.png");
+    preferred-width: 1180px; preferred-height: 720px;
+    min-width: 960px; min-height: 600px;
+    background: Th.bg;
+    default-font-family: Th.read;
+    default-font-size: 14px;
+    no-frame: !Cfg.titlebar;
+    resize-border-width: Cfg.titlebar ? 0px : 6px;
+    in property <bool> welcome;
+    maximized <=> App.maximized;
+    callback quit();
+    callback minimize();
+    forward-focus: keys;
+    public function refocus() { keys.focus(); }
+    property <length> top: Cfg.titlebar ? 0px : 36px;
+    property <length> nav-w: Cfg.nav-icons ? 60px : 200px;
+    property <length> cw: root.width - root.nav-w;
+    property <length> ch: root.height - root.top;
+    changed cw => { App.w = self.cw; }
+    changed ch => { App.h = self.ch; }
+    init => { App.w = self.cw; App.h = self.ch; }
+    property <string> watch: App.dialog + (Menu.open ? "m" : "");
+    changed watch => { if (self.watch == "") { keys.focus(); } }
+
+    keys := FocusScope {
+        capture-key-pressed(e) => {
+            if (root.welcome) { return reject; }
+            if (e.modifiers.control && !e.modifiers.shift && !e.modifiers.alt) {
+                if (e.text == "k" || e.text == "K") { Act.act("palette.open", "", ""); return accept; }
+                if (e.text == "n" || e.text == "N") { Act.act("create.open", "", ""); return accept; }
+                if (e.text == "f" || e.text == "F") { Act.act("find", "", ""); return accept; }
+                if (e.text == ",") { Act.act("page", "settings", ""); return accept; }
+            }
+            if (e.text == Key.F5) { Act.act("reload", "", ""); return accept; }
+            if (e.text == Key.Escape) {
+                if (Menu.open) { Menu.open = false; return accept; }
+                if (App.dialog != "") { Act.act("dlg.close", "", ""); return accept; }
+                if (App.tasks-open) { App.tasks-open = false; return accept; }
+                if (Ex.open != "" && App.page == "explore") { Ex.open = ""; return accept; }
+                if (App.page == "edit" || App.page == "crash") { Act.act("back", "", ""); return accept; }
+            }
+            reject
+        }
+        key-pressed(e) => {
+            if (root.welcome || App.dialog != "") { return reject; }
+            if (e.modifiers.control || e.modifiers.alt) { return reject; }
+            if (e.text == "1" || e.text == "2" || e.text == "3" || e.text == "4" || e.text == "5" || e.text == "6" || e.text == "7" || e.text == "8" || e.text == "9") { Act.act("slot", e.text, ""); return accept; }
+            if (e.text == Key.Return && App.page == "play") { Act.act("play.key", "", ""); return accept; }
+            reject
+        }
+        Rectangle {
+            x: 0; y: 0; width: root.width; height: root.top;
+            if !Cfg.titlebar : Rectangle {
+                background: Th.line;
+                WindowMoveArea {
+                    TouchArea { double-clicked => { App.maximized = !App.maximized; } }
+                    HorizontalLayout {
+                        padding-left: 10px; spacing: 10px;
+                        VerticalLayout { alignment: center; Px { source: @image-url("art/logo-16.png"); } }
+                        H { text: "Ender Launcher"; color: Th.title; horizontal-stretch: 1; }
+                        if App.tasks.length > 0 : TasksBtn {}
+                        HorizontalLayout {
+                            WinBtn { icon: Icons.min; label: @tr("Minimizar"); clicked => { root.minimize(); } }
+                            WinBtn { icon: App.maximized ? Icons.restore : Icons.max; label: @tr("Maximizar"); clicked => { App.maximized = !App.maximized; } }
+                            WinBtn { icon: Icons.close; label: @tr("Cerrar"); close: true; clicked => { root.quit(); } }
+                        }
+                    }
+                }
+            }
+        }
+        if !Cfg.nav-right : Nav { x: 0; y: root.top; height: root.height - root.top; small: Cfg.nav-icons; }
+        if Cfg.nav-right : Nav { x: root.width - self.width; y: root.top; height: root.height - root.top; small: Cfg.nav-icons; }
+        // Posición y tamaño explícitos: las páginas se adaptan al hueco, no al revés.
+        Rectangle {
+            x: Cfg.nav-right ? 0px : root.nav-w; y: root.top;
+            width: root.width - root.nav-w; height: root.height - root.top;
+            clip: true;
+            TouchArea { clicked => { keys.focus(); } }
+            if App.page == "play" : PlayPage { width: 100%; height: 100%; }
+            if App.page == "instances" : InstancesPage { width: 100%; height: 100%; }
+            if App.page == "edit" : EditorPage { width: 100%; height: 100%; }
+            if App.page == "explore" : ExplorePage { width: 100%; height: 100%; }
+            if App.page == "skins" : SkinsPage { width: 100%; height: 100%; }
+            if App.page == "servers" : ServersPage { width: 100%; height: 100%; }
+            if App.page == "shots" : ShotsPage { width: 100%; height: 100%; }
+            if App.page == "settings" : SettingsPage { width: 100%; height: 100%; }
+            if App.page == "crash" : CrashPage { width: 100%; height: 100%; }
+            if Cfg.titlebar && App.tasks.length > 0 : TasksBtn { x: parent.width - self.width - 8px; y: 4px; height: 28px; }
+        }
+        DropArea {
+            enabled: App.dialog == "" && !root.welcome;
+            can-drop(e) => { return DragAction.copy; }
+            dropped(e) => { Act.drop-files(e.data); return DragAction.copy; }
+            if self.has-drag : Rectangle { background: Th.line.with-alpha(0.7); Rectangle { x: 24px; y: 24px; width: parent.width - 48px; height: parent.height - 48px; border-width: 4px; border-color: Th.accent; } H { text: @tr("Suelta para instalar"); size: 40px; color: #f1eee0; } }
+        }
+        if App.tasks-open : Tasks {}
+        if App.dialog != "" && App.dialog != "palette" : Dialogs {}
+        if App.dialog == "palette" : Palette {}
+        if root.welcome : Welcome {}
+        if Menu.open : MenuPopup {}
+        if App.toast != "" : Rectangle {
+            x: parent.width - self.width - 16px; y: parent.height - self.height - 16px;
+            width: 420px.min(parent.width - 32px); height: tn.preferred-height;
+            tn := VerticalLayout { Notice { level: App.toast-level; title: App.toast; detail: App.toast-detail; action: App.toast-action != "" ? App.toast-action : @tr("Cerrar"); acted => { if (App.toast-action != "") { Act.act(App.toast-cmd, "", ""); } App.toast = ""; } } }
+        }
+        if Tip.text != "" && !Menu.open : Rectangle {
+            x: Tip.x.clamp(4px, root.width - self.width - 4px); y: Tip.y.min(root.height - self.height - 4px);
+            width: tt.preferred-width.min(360px); height: tt.preferred-height;
+            background: Th.line;
+            tt := HorizontalLayout { padding: 6px; padding-left: 10px; padding-right: 10px; B { text: Tip.text; font-size: 13px; color: #f1eee0; } }
+        }
+    }
+}

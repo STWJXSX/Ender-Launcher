@@ -369,6 +369,7 @@ pub fn export_list(ctx: &Ctx, i: &Instance, md: bool) -> String {
     s
 }
 
+#[derive(Clone, Debug)]
 pub struct Update {
     pub kind: Kind,
     pub file: String,

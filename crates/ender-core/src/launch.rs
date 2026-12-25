@@ -158,13 +158,16 @@ fn legacy_assets(ctx: &Ctx, i: &Instance, id: &str, idx: &AssetIndex) -> Result<
     Ok(())
 }
 /// ¿Está todo lo grande en disco? Decide entre "Instalar" y "Jugar".
+/// Versión que arranca de verdad: la de Minecraft o la que creó el loader. Vacío si aún no está.
+pub fn version_id(ctx: &Ctx, i: &Instance) -> String {
+    if i.loader.kind == crate::instance::LoaderKind::Vanilla {
+        return i.minecraft.clone();
+    }
+    let mark = ctx.paths.meta().join("loaders").join(format!("{}-{}-{}.txt", i.loader.kind.id(), fsx::safe_name(&i.minecraft), fsx::safe_name(&i.loader.version)));
+    std::fs::read_to_string(mark).unwrap_or_default()
+}
 pub fn installed(ctx: &Ctx, i: &Instance) -> bool {
-    let id = if i.loader.kind == crate::instance::LoaderKind::Vanilla {
-        i.minecraft.clone()
-    } else {
-        let mark = ctx.paths.meta().join("loaders").join(format!("{}-{}-{}.txt", i.loader.kind.id(), fsx::safe_name(&i.minecraft), fsx::safe_name(&i.loader.version)));
-        std::fs::read_to_string(mark).unwrap_or_default()
-    };
+    let id = version_id(ctx, i);
     !id.is_empty() && natives_dir(ctx, &id).join(".ok").exists() && ctx.paths.version_jar(&id).exists()
 }
 

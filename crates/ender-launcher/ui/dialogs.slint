@@ -1,0 +1,297 @@
+import { ListView } from "std-widgets.slint";
+import { Th, Icons, H, B, P, Px, Pic, Btn, Block, Field, Drop, Toggle, Bar, Scroll, Dialog, Notice, Labeled, Empty, Tip, Menu, Progress, RowBase } from "widgets.slint";
+import { ScenePicker } from "pages/pickers.slint";
+import { ThemeCard } from "pages/settings.slint";
+import { App, Act, Ed, Cfg, Lib } from "state.slint";
+
+component Buttons inherits HorizontalLayout {
+    in property <string> ok;
+    in property <bool> danger;
+    in property <bool> enabled: true;
+    callback accept();
+    spacing: 8px; vertical-stretch: 0;
+    Rectangle { horizontal-stretch: 1; }
+    Btn { text: @tr("Cancelar"); clicked => { Act.act("dlg.close", "", ""); } }
+    if root.ok != "" : Btn { text: root.ok; kind: root.danger ? "danger" : "action"; enabled: root.enabled; clicked => { root.accept(); } }
+}
+
+component Confirm inherits Dialog {
+    title: App.dlg-title;
+    closed => { Act.act("dlg.close", "", ""); }
+    if App.dlg-text != "" : P { text: App.dlg-text; color: Th.text; }
+    if App.dlg-lines.length > 0 : Rectangle {
+        height: (App.dlg-lines.length * 28px + 12px).min(260px);
+        Block { sunken: true; face: Th.bg; }
+        Scroll { x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px; for l in App.dlg-lines : B { height: 28px; text: l; } }
+    }
+    for w in App.dlg-warnings : Notice { level: 2; title: w; }
+    if App.dlg-check-text != "" : Toggle { text: App.dlg-check-text; on: App.dlg-check; toggled(v) => { App.dlg-check = v; } }
+    Buttons { ok: App.dlg-ok; danger: App.dlg-danger; accept => { Act.act("dlg.ok", "", ""); } }
+}
+component Prompt inherits Dialog {
+    title: App.dlg-title;
+    closed => { Act.act("dlg.close", "", ""); }
+    init => { f.select-all(); }
+    if App.dlg-text != "" : P { text: App.dlg-text; }
+    Labeled { label: App.dlg-label; f := Field { text <=> App.dlg-field; label: App.dlg-label; bad: App.dlg-error != ""; accepted => { Act.act("dlg.ok", "", ""); } } }
+    if App.dlg-error != "" : Notice { title: App.dlg-error; }
+    if App.dlg-check-text != "" : Toggle { text: App.dlg-check-text; on: App.dlg-check; toggled(v) => { App.dlg-check = v; } }
+    Buttons { ok: App.dlg-ok; accept => { Act.act("dlg.ok", "", ""); } }
+}
+component ServerDlg inherits Dialog {
+    title: Lib.srv-at < 0 ? @tr("Añadir servidor") : @tr("Editar servidor");
+    closed => { App.dialog = ""; }
+    init => { n.take-focus(); }
+    Labeled { label: @tr("Nombre"); n := Field { text <=> Lib.srv-name; label: @tr("Nombre"); } }
+    Labeled { label: @tr("Dirección"); Field { text <=> Lib.srv-ip; label: @tr("Dirección"); placeholder: "play.ejemplo.net"; accepted => { Act.act("server.save", "", ""); } } }
+    if App.dlg-error != "" : Notice { title: App.dlg-error; }
+    Buttons { ok: @tr("Guardar"); accept => { Act.act("server.save", "", ""); } }
+}
+component Create inherits Dialog {
+    title: @tr("Crear instancia");
+    w: 640px;
+    closed => { App.dialog = ""; }
+    init => { nm.select-all(); }
+    HorizontalLayout {
+        spacing: 12px;
+        Rectangle { width: 56px; height: 56px; Block { sunken: true; face: Th.bg; } Pic { source: App.new-icon-img; size: 48px; } TouchArea { mouse-cursor: pointer; accessible-role: button; accessible-label: @tr("Cambiar icono"); clicked => { Act.act("create.icon", "", ""); } } }
+        Labeled { horizontal-stretch: 1; label: @tr("Nombre"); nm := Field { text <=> App.new-name; label: @tr("Nombre"); accepted => { Act.act("create.ok", "", ""); } } }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Labeled { horizontal-stretch: 1; label: "Minecraft"; Drop { label: "Minecraft"; model: App.mc-list; current: App.new-mc; empty: @tr("Cargando"); picked(v) => { App.new-mc = v; Act.act("create.mc", "", ""); } } }
+        VerticalLayout { alignment: end; Toggle { text: @tr("Snapshots"); on: App.new-snap; toggled(v) => { App.new-snap = v; Act.act("mc.list", "", ""); } } }
+        VerticalLayout { alignment: end; Toggle { text: @tr("Antiguas"); on: App.new-old; toggled(v) => { App.new-old = v; Act.act("mc.list", "", ""); } } }
+    }
+    Labeled {
+        label: @tr("Loader");
+        HorizontalLayout {
+            spacing: 4px;
+            for l in [{ id: "vanilla", label: "Vanilla" }, { id: "fabric", label: "Fabric" }, { id: "quilt", label: "Quilt" }, { id: "neoforge", label: "NeoForge" }, { id: "forge", label: "Forge" }] : Btn {
+                grow: true; text: l.label; on: App.new-loader == l.id;
+                enabled: Act.matches(App.dlg-label, "|" + l.id + "|");
+                tip: self.enabled ? "" : App.loaders-busy ? @tr("Comprobando") : @tr("No existe para esta versión");
+                clicked => { App.new-loader = l.id; Act.act("create.loader", "", ""); }
+            }
+        }
+    }
+    if App.new-loader != "vanilla" : HorizontalLayout {
+        spacing: 8px;
+        Labeled { horizontal-stretch: 1; label: @tr("Versión del loader"); Drop { label: @tr("Versión del loader"); model: App.lv-list; current: App.new-lv; picked(v) => { App.new-lv = v; } } }
+        VerticalLayout { alignment: end; Toggle { text: @tr("Betas"); on: App.new-betas; toggled(v) => { App.new-betas = v; Act.act("create.loader", "", ""); } } }
+    }
+    Labeled { label: @tr("Escena"); HorizontalLayout { spacing: 4px; for s in App.scenes : Btn { grow: true; text: s.label; on: App.new-scene == s.id; clicked => { App.new-scene = s.id; } } } }
+    if App.dlg-error != "" : Notice { title: App.dlg-error; }
+    Buttons { ok: @tr("Crear"); enabled: App.new-mc != "" && !App.loaders-busy; accept => { Act.act("create.ok", "", ""); } }
+}
+component IconDlg inherits Dialog {
+    title: @tr("Elige un icono");
+    w: 480px;
+    closed => { App.dialog = "create"; }
+    for row in 3 : HorizontalLayout {
+        spacing: 4px; alignment: start;
+        for p[i] in App.picks : Rectangle {
+            visible: i >= row * 8 && i < (row + 1) * 8;
+            width: self.visible ? 52px : 0px; height: 52px;
+            Block { sunken: true; face: ta.has-hover ? Th.raised : Th.bg; }
+            Pic { source: p.icon; size: 32px; }
+            ta := TouchArea { mouse-cursor: pointer; accessible-role: button; accessible-label: p.label; clicked => { App.new-icon = p.id; Act.act("create.icon-set", p.id, ""); App.dialog = "create"; } }
+        }
+    }
+}
+component Import inherits Dialog {
+    title: @tr("Importar");
+    w: 600px;
+    closed => { App.dialog = ""; }
+    HorizontalLayout {
+        spacing: 8px;
+        Btn { grow: true; height: 48px; text: @tr("Modpack (.mrpack)"); icon: Icons.cube; clicked => { Act.act("import.mrpack", "", ""); } }
+        Btn { grow: true; height: 48px; text: @tr("Otra carpeta"); icon: Icons.folder; tip: @tr("Una instancia de Prism o MultiMC, o un .minecraft"); clicked => { Act.act("import.folder", "", ""); } }
+    }
+    if App.foreign.length > 0 : H { text: @tr("Encontradas en este equipo"); color: Th.dim; }
+    if App.foreign.length > 0 : Rectangle {
+        height: (App.foreign.length * 48px).min(240px);
+        Scroll { for f[i] in App.foreign : Rectangle { height: 48px; background: mod(i, 2) == 0 ? Th.bg : transparent; HorizontalLayout { padding-left: 12px; padding-right: 8px; spacing: 8px; VerticalLayout { alignment: center; spacing: 2px; horizontal-stretch: 1; B { text: f.name; font-weight: 700; } B { text: f.line; color: Th.dim; font-size: 13px; } } VerticalLayout { alignment: center; Btn { text: @tr("Copiar"); clicked => { Act.act("import.foreign", f.at, ""); } } } } } }
+    }
+    if App.foreign.length > 0 : Toggle { text: @tr("Copiar también mods y configuración"); on: App.dlg-check; toggled(v) => { App.dlg-check = v; } }
+    if App.foreign.length > 0 : P { text: @tr("Se copia: la instalación original no se toca."); font-size: 13px; }
+}
+component Versions inherits Dialog {
+    title: App.dlg-title;
+    w: 600px; h: 460px;
+    closed => { App.dialog = ""; }
+    if App.dlg-busy : Empty { icon: Icons.clock; title: @tr("Cargando"); }
+    if !App.dlg-busy && App.versions.length == 0 : Empty { icon: Icons.info; title: @tr("No hay otras versiones"); text: @tr("Modrinth no tiene más para esta instancia."); }
+    if !App.dlg-busy && App.versions.length > 0 : Scroll {
+        for v[i] in App.versions : Rectangle {
+            height: 48px; background: mod(i, 2) == 0 ? Th.bg : transparent;
+            HorizontalLayout {
+                padding-left: 12px; padding-right: 8px; spacing: 10px;
+                VerticalLayout { alignment: center; spacing: 2px; horizontal-stretch: 1; B { text: v.name; font-weight: 700; } B { text: v.line; color: Th.dim; font-size: 13px; } }
+                if v.pre : H { text: @tr("Preliminar"); color: Th.warn; }
+                VerticalLayout { alignment: center; Btn { height: 32px; text: v.have ? @tr("Instalada") : @tr("Cambiar"); enabled: !v.have; clicked => { Act.act("versions.pick", v.id, ""); } } }
+            }
+        }
+    }
+}
+component ShotDlg inherits Rectangle {
+    background: Th.line.with-alpha(0.92);
+    TouchArea { clicked => { App.dialog = ""; } }
+    VerticalLayout {
+        padding: 24px; spacing: 12px;
+        Rectangle { vertical-stretch: 1; Image { width: 100%; height: 100%; source: Lib.shot; image-fit: contain; } }
+        HorizontalLayout {
+            spacing: 8px; vertical-stretch: 0;
+            B { text: Lib.shot-line; color: #f1eee0; horizontal-stretch: 1; }
+            Btn { icon: Icons.left; tip: @tr("Anterior"); clicked => { Act.act("shot.step", "-1", ""); } }
+            Btn { icon: Icons.right; tip: @tr("Siguiente"); clicked => { Act.act("shot.step", "1", ""); } }
+            Btn { text: @tr("Copiar"); icon: Icons.copy; clicked => { Act.act("shot.copy", Lib.shot-path, ""); } }
+            Btn { icon: Icons.folder; tip: @tr("Abrir carpeta"); clicked => { Act.act("shot.folder", Lib.shot-path, ""); } }
+            Btn { text: @tr("Usar como escena"); icon: Icons.picture; clicked => { Act.act("shot.scene", Lib.shot-path, ""); } }
+            Btn { icon: Icons.trash; kind: "danger"; tip: @tr("Borrar"); clicked => { Act.act("shot.delete", Lib.shot-path, ""); } }
+            Btn { icon: Icons.close; tip: @tr("Cerrar"); clicked => { App.dialog = ""; } }
+        }
+    }
+}
+
+export component Dialogs inherits Rectangle {
+    if App.dialog == "confirm" : Confirm {}
+    if App.dialog == "prompt" : Prompt {}
+    if App.dialog == "server" : ServerDlg {}
+    if App.dialog == "create" : Create {}
+    if App.dialog == "icon" : IconDlg {}
+    if App.dialog == "import" : Import {}
+    if App.dialog == "versions" : Versions {}
+    if App.dialog == "shot" : ShotDlg {}
+}
+
+export component Palette inherits Rectangle {
+    background: Th.line.with-alpha(0.6);
+    TouchArea { clicked => { App.dialog = ""; } }
+    init => { q.take-focus(); }
+    Block {
+        y: 72px; width: 560px.min(parent.width - 48px); height: 60px + (App.palette.length.min(8) * 44px).max(44px);
+        face: Th.panel;
+        FocusScope {
+            capture-key-pressed(e) => {
+                if (e.text == Key.DownArrow) { App.palette-at = min(App.palette-at + 1, App.palette.length - 1); return accept; }
+                if (e.text == Key.UpArrow) { App.palette-at = max(App.palette-at - 1, 0); return accept; }
+                if (e.text == Key.Return) { Act.act("palette.run", App.palette-at, ""); return accept; }
+                reject
+            }
+            VerticalLayout {
+                padding: 8px; spacing: 6px;
+                q := Field { text <=> App.palette-query; placeholder: @tr("Escribe una instancia, un ajuste o una acción"); icon: Icons.search; edited => { Act.act("palette.type", "", ""); } }
+                if App.palette.length == 0 : B { text: @tr("Nada con ese nombre"); color: Th.dim; horizontal-alignment: center; }
+                for p[i] in App.palette : Rectangle {
+                    visible: i < 8; height: i < 8 ? 44px : 0px;
+                    background: i == App.palette-at ? Th.raised : pt.has-hover ? Th.raised.with-alpha(0.45) : transparent;
+                    HorizontalLayout { padding-left: 12px; padding-right: 12px; spacing: 12px; VerticalLayout { alignment: center; Px { source: Icons.named(p.icon); tint: i == App.palette-at ? Th.accent : Th.dim; } } B { text: p.label; horizontal-stretch: 1; } B { text: p.detail; color: Th.dim; font-size: 13px; } }
+                    pt := TouchArea { mouse-cursor: pointer; clicked => { Act.act("palette.run", i, ""); } }
+                }
+            }
+        }
+    }
+}
+
+export component Tasks inherits Rectangle {
+    TouchArea { clicked => { App.tasks-open = false; } }
+    Block {
+        x: parent.width - self.width - 8px; y: 40px; width: 380px; height: (tl.preferred-height + 8px).min(parent.height - 60px);
+        face: Th.panel;
+        TouchArea {}
+        Scroll {
+            x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px;
+            tl := VerticalLayout {
+                padding: 12px; spacing: 12px;
+                HorizontalLayout { H { text: @tr("Tareas"); size: 24px; horizontal-stretch: 1; } if App.tasks.length > App.running-tasks : Btn { height: 32px; text: @tr("Limpiar"); clicked => { Act.act("tasks.clear", "", ""); } } }
+                if App.tasks.length == 0 : P { text: @tr("Nada en marcha. Las descargas e instalaciones aparecen aquí."); }
+                for t in App.tasks : VerticalLayout {
+                    spacing: 4px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        VerticalLayout { alignment: center; Px { source: t.state == 2 ? Icons.error : t.state == 1 ? Icons.check : t.state == 3 ? Icons.close : Icons.hopper; tint: t.state == 2 ? Th.danger : t.state == 1 ? Th.ok : Th.dim; } }
+                        VerticalLayout { horizontal-stretch: 1; B { text: t.title; font-weight: 700; } B { text: t.state == 1 ? @tr("Terminado") : t.state == 3 ? @tr("Cancelado") : t.stage; color: Th.dim; font-size: 13px; } }
+                        if t.state == 0 : VerticalLayout { alignment: center; Btn { height: 32px; icon: Icons.close; tip: @tr("Cancelar"); clicked => { Act.act("task.cancel", t.id, ""); } } }
+                        if t.state >= 2 : VerticalLayout { alignment: center; Btn { height: 32px; icon: Icons.refresh; tip: @tr("Reintentar"); clicked => { Act.act("task.retry", t.id, ""); } } }
+                    }
+                    if t.state == 0 : Progress { value: t.part; }
+                    if t.state == 0 && t.info != "" : B { text: t.info; color: Th.dim; font-size: 13px; }
+                    if t.state == 2 : P { text: t.error; color: Th.danger; font-size: 13px; }
+                }
+            }
+        }
+    }
+}
+
+export component MenuPopup inherits Rectangle {
+    TouchArea { clicked => { Menu.open = false; } pointer-event(e) => { if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) { Menu.open = false; } } }
+    init => { mk.focus(); }
+    Block {
+        width: 240px; height: Menu.items.length * 36px + 8px;
+        x: Menu.x.clamp(4px, root.width - self.width - 4px); y: Menu.y.clamp(4px, (root.height - self.height - 4px).max(4px));
+        face: Th.panel;
+        accessible-role: list;
+        for m[i] in Menu.items : Rectangle {
+            x: 4px; y: 4px + i * 36px; width: parent.width - 8px; height: 36px;
+            background: mt.has-hover || i == Menu.at ? Th.raised : transparent;
+            accessible-role: button; accessible-label: m.label;
+            HorizontalLayout { padding-left: 10px; padding-right: 10px; spacing: 10px; VerticalLayout { alignment: center; Px { source: Icons.named(m.icon); tint: m.danger ? Th.danger : m.on ? Th.accent : Th.dim; } } B { text: m.label; color: m.danger ? Th.danger : m.on ? Th.accent : Th.text; horizontal-stretch: 1; } }
+            mt := TouchArea { mouse-cursor: pointer; clicked => { Menu.open = false; Act.act(m.cmd, m.arg, ""); } }
+        }
+    }
+    mk := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.DownArrow) { Menu.at = mod(Menu.at + 1, Menu.items.length); return accept; }
+            if (e.text == Key.UpArrow) { Menu.at = mod(Menu.at - 1 + Menu.items.length, Menu.items.length); return accept; }
+            if (e.text == Key.Return && Menu.at >= 0) { Menu.open = false; Act.act(Menu.items[Menu.at].cmd, Menu.items[Menu.at].arg, ""); return accept; }
+            if (e.text == Key.Escape) { Menu.open = false; return accept; }
+            reject
+        }
+    }
+}
+
+export component Welcome inherits Rectangle {
+    background: Th.bg;
+    TouchArea {}
+    VerticalLayout {
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 660px; height: 440px;
+                Block { face: Th.panel; }
+                VerticalLayout {
+                    padding: 32px; spacing: 16px;
+                    HorizontalLayout { spacing: 16px; vertical-stretch: 0; Px { source: @image-url("art/logo.png"); k: 4; } VerticalLayout { alignment: center; H { text: "Ender Launcher"; size: 40px; } B { text: @tr("Paso {} de 3", App.step + 1); color: Th.dim; } } }
+                    if App.step == 0 : VerticalLayout {
+                        spacing: 12px; alignment: start; vertical-stretch: 1;
+                        H { text: @tr("Idioma y tema"); size: 24px; }
+                        HorizontalLayout { spacing: 8px; alignment: start; Btn { text: "Español"; on: Cfg.language == "es"; clicked => { Act.set("language", "es"); } } Btn { text: "English"; on: Cfg.language == "en"; clicked => { Act.set("language", "en"); } } }
+                        HorizontalLayout { spacing: 8px; alignment: start; for t in Cfg.themes : ThemeCard { t: t; on: t.id == Cfg.theme; clicked => { Act.set("look.theme", t.id); } } }
+                    }
+                    if App.step == 1 : VerticalLayout {
+                        spacing: 12px; alignment: start; vertical-stretch: 1;
+                        H { text: @tr("Tu nombre de jugador"); size: 24px; }
+                        P { text: @tr("De 3 a 16 letras, números o _. Es un perfil local: no necesita cuenta. Si lo cambias más tarde, los mundos te tratarán como a otro jugador."); }
+                        fnm := Field { text <=> App.first-name; label: @tr("Tu nombre de jugador"); placeholder: @tr("Nombre"); bad: App.dlg-error != ""; accepted => { Act.act("first.next", "", ""); } }
+                        if App.dlg-error != "" : Notice { title: App.dlg-error; }
+                    }
+                    if App.step == 2 : VerticalLayout {
+                        spacing: 12px; alignment: start; vertical-stretch: 1;
+                        H { text: @tr("Tu primera instancia"); size: 24px; }
+                        P { text: App.foreign.length > 0 ? @tr("Cada instancia tiene su versión, sus mods y sus mundos. Hemos encontrado {} en este equipo.", App.foreign.length) : @tr("Cada instancia tiene su versión, sus mods y sus mundos."); }
+                        HorizontalLayout { spacing: 8px; Btn { grow: true; height: 64px; size: 24px; kind: "action"; text: @tr("Crear una"); clicked => { Act.act("first.done", "create", ""); } } Btn { grow: true; height: 64px; size: 24px; text: @tr("Importar"); clicked => { Act.act("first.done", "import", ""); } } }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px; vertical-stretch: 0;
+                        if App.step > 0 : Btn { text: @tr("Atrás"); clicked => { App.step -= 1; } }
+                        Rectangle {}
+                        Btn { text: @tr("Saltar"); clicked => { Act.act("first.skip", "", ""); } }
+                        if App.step < 2 : Btn { text: @tr("Siguiente"); kind: "action"; clicked => { Act.act("first.next", "", ""); } }
+                    }
+                }
+            }
+        }
+    }
+}

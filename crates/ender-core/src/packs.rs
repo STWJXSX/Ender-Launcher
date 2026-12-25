@@ -69,7 +69,7 @@ fn manifest_path(ctx: &Ctx, i: &Instance) -> PathBuf {
     i.dir(ctx).join("pack-files.json")
 }
 
-async fn fill(ctx: &Ctx, i: &Instance, file: &Path, idx: &Index, keep: &dyn Fn(&str) -> bool, p: &Progress) -> Result<()> {
+async fn fill(ctx: &Ctx, i: &Instance, file: &Path, idx: &Index, keep: &(dyn Fn(&str) -> bool + Sync), p: &Progress) -> Result<()> {
     let root = i.game_dir(ctx);
     // Todas las rutas se comprueban antes de bajar nada.
     let mut list = vec![];

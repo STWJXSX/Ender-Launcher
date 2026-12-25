@@ -1,0 +1,342 @@
+import { Choice, MenuEntry } from "widgets.slint";
+
+export struct NavItem { id: string, label: string, icon: string }
+export struct Slot { n: int, id: string, name: string, icon: image }
+export struct InstRow {
+    head: bool, id: string, name: string, line: string, group: string, icon: image,
+    last: string, time: string, slot: int, running: bool, ready: bool, open: bool, count: int,
+}
+export struct Sel {
+    id: string, name: string, line: string, scene: image, spark: image, sparks: bool, custom: bool, dim: float,
+    // none | install | play | busy | running | problems
+    state: string, pct: float, problems: int,
+    info-level: int, info-title: string, info-detail: string, info-action: string, info-cmd: string,
+}
+export struct Task { id: int, title: string, stage: string, part: float, info: string, state: int, error: string }
+export struct Item {
+    file: string, title: string, version: string, icon: image, on: bool, locked: bool, auto: bool,
+    level: int, note: string, update: string, picked: bool, known: bool,
+}
+export struct Problem { level: int, title: string, detail: string, action: string }
+export struct World { dir: string, name: string, line: string, icon: image }
+export struct Backup { file: string, world: string, line: string }
+export struct Line { level: int, text: string }
+export struct Module { id: string, icon: string, name: string, text: string, on: bool, by: string }
+export struct Hit { id: string, title: string, by: string, text: string, downloads: string, date: string, icon: image, have: bool }
+export struct Cat { id: string, label: string, on: bool }
+export struct Ver { id: string, name: string, line: string, pre: bool, have: bool }
+export struct Dep { id: string, title: string, kind: string }
+export struct Doc { kind: int, text: string }
+export struct Server { at: int, name: string, ip: string, text: string, players: string, ping: string, level: int, icon: image }
+export struct Shot { path: string, title: string, line: string, thumb: image, empty: bool }
+export struct ShotLine { head: string, a: Shot, b: Shot, c: Shot, d: Shot }
+export struct Skin { file: string, name: string, face: image, on: bool }
+export struct Profile { name: string, uuid: string, face: image, on: bool }
+export struct Theme { id: string, name: string, bg: color, panel: color, raised: color, text: color, accent: color, action: color, own: bool }
+export struct Token { id: string, label: string, hex: string, value: color, low: bool }
+export struct Java { path: string, name: string, managed: bool }
+export struct Usage { id: string, label: string, size: string, clean: bool }
+export struct Foreign { at: int, name: string, line: string, picked: bool }
+export struct Sim { title: string, note: string, level: int }
+export struct Cause { title: string, detail: string, action: string, cmd: string }
+export struct Pal { cmd: string, arg: string, label: string, detail: string, icon: string }
+export struct Pick { id: string, label: string, icon: image }
+
+// Órdenes hacia el núcleo. Una prueba comprueba que cada nombre tiene quien lo atienda.
+export global Act {
+    callback act(string, string, string);
+    // Ajuste global y ajuste de la instancia abierta (vacío = volver al general).
+    callback set(string, string);
+    callback iset(string, string);
+    pure callback matches(string, string) -> bool;
+    pure callback hex(string) -> color;
+    callback drop-files(data-transfer);
+}
+
+export global App {
+    in-out property <string> page: "play";
+    // Tamaño de la zona de contenido; lo escribe la ventana.
+    in-out property <length> w: 980px;
+    in-out property <length> h: 684px;
+    in property <[NavItem]> nav;
+    in property <[Slot]> slots;
+    in property <Sel> sel;
+    in property <string> news;
+    in property <string> player;
+    in property <string> player-line;
+    in property <image> face;
+    in property <string> version;
+    in-out property <bool> maximized;
+    in property <bool> focused: true;
+    in property <bool> linux;
+    // Sube uno cada vez que se pide el buscador de la pantalla.
+    in-out property <int> find;
+
+    // Avisos
+    in-out property <string> toast;
+    in property <string> toast-detail;
+    in property <int> toast-level;
+    in property <string> toast-action;
+    in property <string> toast-cmd;
+
+    // Tareas
+    in property <[Task]> tasks;
+    in property <int> running-tasks;
+    in property <float> tasks-part;
+    in-out property <bool> tasks-open;
+
+    // Instancias
+    in property <[InstRow]> instances;
+    in property <int> instance-count;
+    in-out property <string> inst-query;
+    in-out property <string> inst-sort: "name";
+
+    // Diálogos
+    in-out property <string> dialog;
+    in property <string> dlg-title;
+    in property <string> dlg-text;
+    in property <string> dlg-ok;
+    in property <bool> dlg-danger;
+    in property <[string]> dlg-lines;
+    in property <[string]> dlg-warnings;
+    in-out property <string> dlg-field;
+    in-out property <bool> dlg-check;
+    in property <string> dlg-check-text;
+    in property <string> dlg-label;
+    in property <bool> dlg-busy;
+    in-out property <string> dlg-error;
+    in property <[Ver]> versions;
+    in property <[Pick]> picks;
+    in property <[Foreign]> foreign;
+
+    // Crear instancia
+    in-out property <string> new-name;
+    in-out property <string> new-mc;
+    in-out property <string> new-loader: "vanilla";
+    in-out property <string> new-lv;
+    in-out property <string> new-icon: "grass";
+    in-out property <string> new-scene: "end";
+    in property <image> new-icon-img;
+    in-out property <bool> new-snap;
+    in-out property <bool> new-old;
+    in-out property <bool> new-betas;
+    in property <[Choice]> mc-list;
+    in property <[Choice]> loader-list;
+    in property <[Choice]> lv-list;
+    in property <bool> loaders-busy;
+    in property <[Pick]> scenes;
+
+    // Paleta
+    in property <[Pal]> palette;
+    in-out property <string> palette-query;
+    in-out property <int> palette-at;
+
+    // Primer uso
+    in-out property <int> step;
+    in-out property <string> first-name;
+}
+
+// Instancia que se está editando.
+export global Ed {
+    in-out property <string> tab: "content";
+    in property <string> id;
+    in property <string> name;
+    in property <string> line;
+    in property <image> icon;
+    in property <bool> vanilla;
+    in property <bool> running;
+    in property <string> group;
+    in property <string> profile;
+    in property <[Choice]> profiles;
+    in property <string> pack;
+
+    in-out property <string> kind: "mod";
+    in property <[Item]> items;
+    in-out property <string> query;
+    in-out property <string> filter: "all";
+    in property <int> picked;
+    in property <int> updates;
+    in property <int> errors;
+    in property <[Problem]> problems;
+    in property <bool> checking;
+    in property <bool> can-undo;
+    in property <[Module]> modules;
+    in property <[Module]> own-mods;
+
+    in property <[World]> worlds;
+    in property <[Backup]> backups;
+    in property <bool> quick;
+    in property <string> pack-world;
+    in property <[Item]> datapacks;
+
+    in property <int> memory;
+    in property <int> memory-max: 16384;
+    in property <bool> memory-own;
+    in property <string> memory-note;
+    in property <int> memory-level;
+    in property <string> java;
+    in property <bool> java-own;
+    in property <string> java-note;
+    in property <[Choice]> javas;
+    in property <string> jvm;
+    in property <bool> jvm-own;
+    in property <string> gc: "auto";
+
+    in property <int> width;
+    in property <int> height;
+    in property <bool> fullscreen;
+    in property <bool> window-own;
+    in property <string> env;
+    in property <string> wrapper;
+    in property <string> pre;
+    in property <string> post;
+    in property <bool> has-gamemode;
+    in property <bool> has-mangohud;
+    in property <bool> has-gpu;
+    in property <bool> gamemode;
+    in property <bool> mangohud;
+    in property <bool> gpu;
+
+    in property <string> scene;
+    in property <string> accent;
+    in property <string> icon-id;
+
+    in property <[Line]> log;
+    in-out property <string> log-query;
+    in-out property <int> log-level;
+    in-out property <string> log-source: "live";
+    in property <[Choice]> log-sources;
+    in-out property <bool> log-follow: true;
+
+    in property <string> mc;
+    in property <string> loader;
+    in property <string> lv;
+    in-out property <string> to-mc;
+    in-out property <string> to-loader;
+    in-out property <string> to-lv;
+    in property <[Choice]> loader-list;
+    in property <[Choice]> lv-list;
+    in property <bool> loaders-busy;
+    in property <[Sim]> sim;
+    in property <string> sim-text;
+    in property <bool> sim-busy;
+    in property <bool> sim-done;
+}
+
+export global Ex {
+    in-out property <string> kind: "mod";
+    in-out property <string> query;
+    in-out property <string> sort: "relevance";
+    in-out property <string> target;
+    in property <[Choice]> targets;
+    in property <[Hit]> hits;
+    in property <string> total;
+    in property <bool> busy;
+    in property <bool> more;
+    in property <string> error;
+    in property <[Cat]> cats;
+    in property <[Choice]> worlds;
+    in-out property <string> world;
+    // Detalle
+    in-out property <string> open;
+    in property <string> title;
+    in property <string> by;
+    in property <string> text;
+    in property <image> icon;
+    in property <string> stats;
+    in property <[Doc]> body;
+    in property <[Choice]> links;
+    in property <[Ver]> versions;
+    in property <[Dep]> deps;
+    in property <[image]> gallery;
+    in-out property <string> tab: "about";
+    in property <bool> have;
+    in property <bool> detail-busy;
+}
+
+export global Lib {
+    in property <[Skin]> skins;
+    in property <[Skin]> capes;
+    in property <image> view;
+    in property <bool> slim;
+    in property <bool> has-skin;
+    in property <string> skin-name;
+    in property <[Profile]> profiles;
+
+    in property <[Server]> servers;
+    in-out property <string> servers-of;
+    in property <[Choice]> insts;
+    in-out property <int> srv-at: -1;
+    in-out property <string> srv-name;
+    in-out property <string> srv-ip;
+
+    in property <[ShotLine]> shots;
+    in property <int> shot-count;
+    in-out property <string> shots-of;
+    in property <[Choice]> shot-insts;
+    in property <image> shot;
+    in property <string> shot-path;
+    in property <string> shot-line;
+
+    in property <[Cause]> causes;
+    in property <string> crash-title;
+    in property <string> crash-id;
+    in property <[Line]> crash-log;
+    in property <string> crash-link;
+    in property <int> bisect;
+    in property <string> bisect-text;
+}
+
+export global Cfg {
+    in-out property <string> section: "general";
+    in-out property <string> query;
+    in property <string> language;
+    in property <string> on-play;
+    in property <string> on-exit;
+    in property <string> start-page;
+    in property <bool> notifications;
+    in property <[Choice]> pages;
+
+    in property <string> theme;
+    in property <[Theme]> themes;
+    in property <string> accent;
+    in property <string> scene;
+    in property <float> scene-dim;
+    in property <bool> compact;
+    in property <bool> nav-icons;
+    in property <bool> nav-right;
+    in property <[Cat]> nav;
+    in property <bool> hotbar: true;
+    in property <bool> news: true;
+    in property <bool> playtime: true;
+    in property <bool> animation: true;
+    in property <string> motion;
+    in property <string> scale;
+    in property <bool> reading;
+    in property <bool> titlebar;
+
+    in property <int> memory;
+    in property <int> memory-max: 16384;
+    in property <int> memory-auto;
+    in property <string> memory-note;
+    in property <int> memory-level;
+    in property <string> jvm;
+    in property <string> java;
+    in property <[Java]> javas;
+    in property <bool> javas-busy;
+    in property <[Choice]> java-list;
+    in property <int> width;
+    in property <int> height;
+    in property <bool> fullscreen;
+    in property <int> parallel;
+
+    in property <string> data-dir;
+    in property <[Usage]> usage;
+    in property <bool> usage-busy;
+
+    // Editor de temas
+    in-out property <bool> editing;
+    in-out property <string> ed-name;
+    in property <[Token]> tokens;
+    in property <string> ed-warning;
+}

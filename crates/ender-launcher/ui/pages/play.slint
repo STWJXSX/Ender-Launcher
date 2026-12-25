@@ -1,0 +1,176 @@
+import { Th, Icons, H, B, P, Px, Pic, Btn, Block, Progress, Choice, Empty } from "../widgets.slint";
+import { App, Act, Cfg, Slot } from "../state.slint";
+
+// Escena a escala entera: siempre el mismo tamaño de píxel, recortada por arriba y a los lados.
+export component Scene inherits Rectangle {
+    in property <image> source;
+    in property <image> spark;
+    in property <bool> sparks;
+    in property <bool> custom;
+    in property <float> dim;
+    in property <float> min-k: 3;
+    clip: true;
+    background: Th.bg;
+    property <float> need: ((root.width / 640px).max(root.height / 216px) * Th.sf).ceil();
+    property <length> t: need.max((min-k * Th.sf).round().max(1)) / Th.sf * 1px;
+    property <bool> phase;
+    if !root.custom : Image {
+        width: 640 * root.t; height: 216 * root.t;
+        x: ((root.width - self.width) / 2 / root.t).round() * root.t;
+        y: root.height - self.height;
+        source: root.source;
+        image-rendering: pixelated;
+    }
+    if !root.custom && root.sparks && root.phase : Image {
+        width: 640 * root.t; height: 216 * root.t;
+        x: ((root.width - self.width) / 2 / root.t).round() * root.t;
+        y: root.height - self.height;
+        source: root.spark;
+        image-rendering: pixelated;
+    }
+    if root.custom : Image { width: 100%; height: 100%; source: root.source; image-fit: cover; }
+    if root.dim > 0 : Rectangle { background: Th.bg.with-alpha(root.dim); }
+    // Dos fotogramas por segundo y solo con la ventana delante.
+    Timer {
+        interval: 500ms;
+        running: root.sparks && Cfg.animation && !Th.still && App.focused;
+        triggered => { root.phase = !root.phase; }
+    }
+}
+
+component Cell inherits Rectangle {
+    in property <Slot> slot;
+    in property <bool> on;
+    property <bool> empty: slot.id == "";
+    callback pick();
+    width: 76px; height: 76px;
+    accessible-role: button;
+    accessible-label: empty ? @tr("Ranura {} vacía", slot.n) : slot.name;
+    accessible-action-default => { root.pick(); }
+    Block { sunken: true; face: root.on ? Th.raised : ta.has-hover ? Th.panel.mix(Th.raised, 0.4) : Th.panel; }
+    if !root.empty : Pic { x: 15px; y: 21px; size: 48px; source: root.slot.icon; }
+    if root.empty && ta.has-hover : Px { x: 22px; y: 26px; k: 2; source: Icons.plus; tint: Th.dim; }
+    H { x: 9px; y: 4px; height: 20px; text: root.slot.n; color: Th.dim; }
+    fs := FocusScope { focus-on-click: false; key-pressed(e) => { if (e.text == Key.Space) { root.pick(); return accept; } reject } }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.pick(); }
+        double-clicked => { if (!root.empty) { Act.act("play", root.slot.id, ""); } }
+        pointer-event(e) => {
+            if (!root.empty && e.button == PointerEventButton.right && e.kind == PointerEventKind.down) {
+                Act.act("inst.menu", root.slot.id, (root.absolute-position.x + self.mouse-x) / 1px + "," + (root.absolute-position.y + self.mouse-y) / 1px);
+            }
+        }
+    }
+    if root.on || fs.has-focus : Rectangle { x: -4px; y: -4px; width: 84px; height: 84px; border-width: 4px; border-color: fs.has-focus && !root.on ? Th.accent : Th.text; }
+}
+
+export component PlayPage inherits VerticalLayout {
+    property <bool> none: App.sel.id == "";
+    property <bool> small: App.w < 800px;
+    Scene {
+        vertical-stretch: 1;
+        source: App.sel.scene; spark: App.sel.spark; sparks: App.sel.sparks; custom: App.sel.custom; dim: App.sel.dim;
+        VerticalLayout {
+            x: 32px; y: 28px; width: parent.width - 64px;
+            alignment: start; spacing: 6px;
+            Rectangle {
+                height: 64px;
+                // La única sombra de la aplicación: una copia sólida a 3 px.
+                H { x: 3px; y: 3px; width: parent.width - 3px; height: 64px; text: root.none ? @tr("Tu primera instancia") : App.sel.name; size: 60px; color: Th.line; }
+                H { x: 0; y: 0; width: parent.width - 3px; height: 64px; text: root.none ? @tr("Tu primera instancia") : App.sel.name; size: 60px; color: App.sel.custom ? Th.title : App.sel.scene.width > 0 ? #f1eee0 : Th.text; }
+            }
+            HorizontalLayout {
+                alignment: start;
+                Rectangle {
+                    background: Th.line.with-alpha(0.7);
+                    HorizontalLayout { padding: 6px; padding-left: 10px; padding-right: 10px; B { text: root.none ? @tr("Elige una versión de Minecraft y juega.") : App.sel.line; font-size: 15px; color: #f1eee0; } }
+                }
+            }
+        }
+    }
+    Rectangle { height: 2px; vertical-stretch: 0; background: Th.line; }
+    VerticalLayout {
+        padding-left: 32px; padding-right: 32px; padding-top: 24px; padding-bottom: 16px; spacing: 16px;
+        vertical-stretch: 0;
+        HorizontalLayout {
+            spacing: 8px; height: 64px;
+            if root.none : Btn { text: @tr("Crear"); kind: "action"; size: 40px; height: 64px; width: 260px; clicked => { Act.act("create.open", "", ""); } }
+            if root.none : Btn { text: @tr("Importar"); size: 24px; height: 64px; width: 150px; clicked => { Act.act("import.open", "", ""); } }
+            if !root.none && App.sel.state != "busy" && App.sel.state != "problems" : Btn {
+                width: root.small ? 220px : 260px; height: 64px;
+                kind: App.sel.state == "running" ? "normal" : "action";
+                size: 40px;
+                text: App.sel.state == "running" ? @tr("Detener") : App.sel.state == "install" ? @tr("Instalar") : @tr("Jugar");
+                clicked => { Act.act(App.sel.state == "running" ? "stop" : App.sel.state == "install" ? "install" : "play", App.sel.id, ""); }
+            }
+            if !root.none && App.sel.state == "problems" : Btn {
+                width: root.small ? 220px : 260px; height: 64px; size: 24px;
+                text: App.sel.problems == 1 ? @tr("Revisar 1 problema") : @tr("Revisar {} problemas", App.sel.problems);
+                clicked => { Act.act("edit", App.sel.id, "content"); }
+            }
+            if !root.none && App.sel.state == "problems" : Btn { width: 150px; height: 64px; text: @tr("Jugar igual"); tip: @tr("Jugar de todos modos"); clicked => { Act.act("play.force", App.sel.id, ""); } }
+            if !root.none && App.sel.state == "busy" : Rectangle {
+                width: root.small ? 220px : 260px; height: 64px;
+                Block { sunken: true; face: Th.panel; }
+                VerticalLayout {
+                    padding: 10px; padding-left: 14px; padding-right: 14px; spacing: 4px; alignment: center;
+                    H { text: App.sel.pct < 0 ? @tr("Preparando") : @tr("Descargando {} %", (App.sel.pct * 100).floor()); horizontal-alignment: center; }
+                    Progress { value: App.sel.pct; }
+                }
+                TouchArea { mouse-cursor: pointer; clicked => { App.tasks-open = true; } }
+            }
+            if !root.none : Btn { width: root.small ? 110px : 150px; height: 64px; size: 24px; text: @tr("Editar"); clicked => { Act.act("edit", App.sel.id, ""); } }
+            if !root.none && App.sel.info-title != "" : Rectangle {
+                horizontal-stretch: 1;
+                min-width: 160px;
+                Block { sunken: true; face: Th.panel; }
+                Rectangle { x: 16px; width: 10px; height: 28px; background: Th.level(App.sel.info-level); }
+                HorizontalLayout {
+                    padding-left: 40px; padding-right: 10px; spacing: 8px;
+                    VerticalLayout {
+                        alignment: center; spacing: 3px; horizontal-stretch: 1;
+                        B { text: App.sel.info-title; font-weight: 700; }
+                        if App.sel.info-detail != "" : B { text: App.sel.info-detail; font-size: 13px; color: Th.dim; }
+                    }
+                    if App.sel.info-action != "" : VerticalLayout { alignment: center; Btn { text: App.sel.info-action; clicked => { Act.act(App.sel.info-cmd, App.sel.id, "content"); } } }
+                }
+            }
+            if root.none : Rectangle {}
+        }
+        if Cfg.hotbar : VerticalLayout {
+            spacing: 8px; alignment: start;
+            H { text: @tr("Acceso rápido"); color: Th.dim; height: 24px; }
+            Rectangle {
+                height: 80px;
+                for s[i] in App.slots : Cell {
+                    x: i * 74px; y: 2px;
+                    slot: s; on: s.id != "" && s.id == App.sel.id;
+                    pick => { if (s.id == "") { Act.act("create.open", s.n, ""); } else { Act.act("select", s.id, ""); } }
+                }
+                // La rueda recorre la barra, como en el juego.
+                TouchArea {
+                    width: 668px; x: 0;
+                    enabled: false;
+                }
+            }
+        }
+        HorizontalLayout {
+            height: 24px; spacing: 12px;
+            B { text: Cfg.hotbar ? @tr("Pulsa 1–9 para elegir e Intro para jugar") : ""; font-size: 13px; color: Th.dim; }
+            Rectangle { horizontal-stretch: 1; }
+            if Cfg.news && App.news != "" : news := Rectangle {
+                min-width: 80px;
+                max-width: nl.preferred-width;
+                horizontal-stretch: 100;
+                nl := HorizontalLayout {
+                    spacing: 6px;
+                    VerticalLayout { alignment: center; Px { source: Icons.link; tint: Th.dim; } }
+                    B { text: App.news; font-size: 13px; color: nt.has-hover ? Th.accent : Th.dim; }
+                }
+                nt := TouchArea { mouse-cursor: pointer; clicked => { Act.act("news", "", ""); } }
+            }
+            if Cfg.news && App.news != "" : Btn { width: 24px; height: 24px; icon: Icons.close; tip: @tr("Ocultar noticias"); clicked => { Act.set("look.show_news", "false"); } }
+        }
+    }
+}

@@ -1,0 +1,39 @@
+import { Th, Icons, H, B, Px, Btn, Block, Field } from "../widgets.slint";
+import { App, Act } from "../state.slint";
+
+export component ScenePicker inherits HorizontalLayout {
+    in property <string> current;
+    in property <bool> own;
+    callback picked(string);
+    callback file();
+    spacing: 8px;
+    alignment: start;
+    for s in App.scenes : Rectangle {
+        width: 100px; height: 76px;
+        Block { sunken: true; }
+        Rectangle {
+            x: 2px; y: 2px; width: 96px; height: 52px; clip: true;
+            Image { width: 320px; height: 108px; y: parent.height - self.height; source: s.icon; image-rendering: pixelated; }
+        }
+        B { y: 54px; height: 20px; width: 100%; text: s.label; font-size: 13px; horizontal-alignment: center; }
+        if s.id == root.current : Rectangle { border-width: 4px; border-color: Th.text; }
+        TouchArea { mouse-cursor: pointer; accessible-role: button; accessible-label: s.label; clicked => { root.picked(s.id); } }
+    }
+    VerticalLayout { alignment: center; spacing: 4px; Btn { icon: Icons.picture; tip: @tr("Usar una imagen"); on: root.current == "custom"; clicked => { root.file(); } } if root.own && root.current != "" : Btn { icon: Icons.undo; tip: @tr("Volver al general"); clicked => { root.picked(""); } } }
+}
+export component Swatches inherits HorizontalLayout {
+    in property <string> current;
+    callback picked(string);
+    spacing: 6px;
+    alignment: start;
+    for c in ["#e6e3a4", "#7fe3c6", "#86c254", "#5fd9cf", "#8fc3ea", "#d9b8dc", "#f08a7c", "#f0b050", "#f1eee0"] : Rectangle {
+        width: 36px; height: 36px;
+        background: Th.line;
+        Rectangle { x: 2px; y: 2px; width: 32px; height: 32px; background: Act.hex(c); }
+        if root.current == c : Rectangle { border-width: 4px; border-color: Th.text; }
+        TouchArea { mouse-cursor: pointer; accessible-role: button; accessible-label: c; clicked => { root.picked(c); } }
+    }
+    Field { width: 110px; label: @tr("Color"); mono: true; placeholder: "#e6e3a4"; text: root.current; accepted(v) => { root.picked(v); } }
+    if root.current != "" : Btn { icon: Icons.undo; tip: @tr("Quitar el color propio"); clicked => { root.picked(""); } }
+}
+

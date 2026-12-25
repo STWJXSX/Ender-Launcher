@@ -2,7 +2,7 @@
 use crate::{Ctx, Error, Result, fsx, t};
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[derive(Default, Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Profile {
     pub name: String,
     pub uuid: String,

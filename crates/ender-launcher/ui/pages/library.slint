@@ -1,0 +1,159 @@
+import { ListView } from "std-widgets.slint";
+import { Th, Icons, H, B, P, Px, Pic, Btn, Block, Field, Drop, Toggle, Bar, Scroll, RowBase, Empty, Notice, PageHead } from "../widgets.slint";
+import { LogView } from "editor.slint";
+import { App, Act, Lib, Shot, Skin } from "../state.slint";
+
+component SkinCell inherits Rectangle {
+    in property <Skin> s;
+    in property <bool> cape;
+    width: 120px; height: 108px;
+    Block { sunken: true; face: ta.has-hover ? Th.raised : Th.panel; }
+    Pic { y: 14px; source: s.face; size: root.cape ? 48px : 64px; }
+    B { x: 6px; y: 82px; width: parent.width - 12px; height: 20px; text: s.name; font-size: 13px; horizontal-alignment: center; }
+    if s.on : Rectangle { border-width: 4px; border-color: Th.text; }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        accessible-role: button; accessible-label: s.name;
+        clicked => { Act.act(root.cape ? "cape.use" : "skin.use", s.file, ""); }
+        pointer-event(e) => { if (s.file != "" && e.button == PointerEventButton.right && e.kind == PointerEventKind.down) { Act.act("skin.menu", s.file, (root.absolute-position.x + self.mouse-x) / 1px + "," + (root.absolute-position.y + self.mouse-y) / 1px); } }
+    }
+}
+export component SkinsPage inherits HorizontalLayout {
+    padding: 24px; padding-left: 32px; padding-right: 32px; spacing: 24px;
+    VerticalLayout {
+        width: 260px; spacing: 12px;
+        H { text: @tr("Aspecto"); size: 40px; height: 40px; vertical-stretch: 0; }
+        Rectangle {
+            vertical-stretch: 1; min-height: 260px;
+            Block { sunken: true; face: Th.panel; }
+            Image { width: 240px; height: 400px; source: Lib.view; image-rendering: pixelated; }
+            TouchArea {
+                mouse-cursor: grab;
+                accessible-role: image; accessible-label: @tr("Vista 3D de tu skin. Arrastra para girarla.");
+                property <length> px; property <length> py;
+                pointer-event(e) => { if (e.kind == PointerEventKind.down) { self.px = self.mouse-x; self.py = self.mouse-y; } }
+                moved => { if (self.pressed) { Act.act("skin.turn", (self.mouse-x - self.px) / 1px, (self.mouse-y - self.py) / 1px); self.px = self.mouse-x; self.py = self.mouse-y; } }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px; vertical-stretch: 0;
+            Btn { grow: true; text: @tr("Clásico"); on: !Lib.slim; tip: @tr("Brazos de 4 píxeles"); clicked => { Act.act("skin.slim", "false", ""); } }
+            Btn { grow: true; text: @tr("Fino"); on: Lib.slim; tip: @tr("Brazos de 3 píxeles"); clicked => { Act.act("skin.slim", "true", ""); } }
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1; spacing: 12px;
+        HorizontalLayout {
+            height: 40px; spacing: 8px; vertical-stretch: 0;
+            B { text: @tr("Perfil: {}", App.player); color: Th.dim; horizontal-stretch: 1; }
+            Btn { text: @tr("Añadir capa"); icon: Icons.plus; clicked => { Act.act("cape.add", "", ""); } }
+            Btn { text: @tr("Añadir skin"); icon: Icons.plus; kind: "action"; clicked => { Act.act("skin.add", "", ""); } }
+        }
+        Scroll {
+            vertical-stretch: 1;
+            VerticalLayout {
+                spacing: 8px;
+                H { text: @tr("Tus skins"); size: 24px; }
+                FlexboxLayout { spacing: 8px; alignment: start; for s in Lib.skins : SkinCell { s: s; } }
+                if Lib.capes.length > 1 : H { text: @tr("Capas"); size: 24px; }
+                if Lib.capes.length > 1 : FlexboxLayout { spacing: 8px; alignment: start; for s in Lib.capes : SkinCell { s: s; cape: true; } }
+                Notice { level: 3; title: @tr("Para verla dentro del juego hace falta un mod."); detail: @tr("Activa «Skin y capa locales» en Editar, Contenido, Cliente. La ven quienes jueguen desde este equipo; los servidores no la reciben."); }
+            }
+        }
+    }
+}
+
+export component ServersPage inherits VerticalLayout {
+    padding: 24px; padding-left: 32px; padding-right: 32px; spacing: 12px;
+    PageHead {
+        title: @tr("Servidores");
+        Drop { width: 260px; label: @tr("Instancia"); model: Lib.insts; current: Lib.servers-of; empty: @tr("Sin instancias"); picked(v) => { Lib.servers-of = v; Act.act("servers", "", ""); } }
+        Btn { icon: Icons.refresh; tip: @tr("Actualizar"); enabled: Lib.servers.length > 0; clicked => { Act.act("servers", "", ""); } }
+        Btn { text: @tr("Añadir"); kind: "action"; icon: Icons.plus; enabled: Lib.servers-of != ""; clicked => { Lib.srv-at = -1; Lib.srv-name = ""; Lib.srv-ip = ""; App.dlg-error = ""; App.dialog = "server"; } }
+    }
+    if Lib.servers.length == 0 : Empty { vertical-stretch: 1; icon: Icons.server; title: @tr("Aún no hay servidores"); text: @tr("Se guardan en la lista multijugador de la instancia. Con perfil local entras en los que tienen online-mode=false."); }
+    if Lib.servers.length > 0 : Rectangle {
+        vertical-stretch: 1;
+        lv := ListView {
+            width: parent.width - 16px; height: parent.height;
+            vertical-scrollbar-policy: always-off; horizontal-scrollbar-policy: always-off;
+            for s[i] in Lib.servers : RowBase {
+                height: 64px; index: i; label: s.name;
+                opened => { Act.act("server.join", s.ip, ""); }
+                HorizontalLayout {
+                    padding-left: 14px; padding-right: 8px; spacing: 12px;
+                    VerticalLayout { alignment: center; Pic { source: s.icon; size: 48px; } }
+                    VerticalLayout { alignment: center; spacing: 3px; horizontal-stretch: 1; B { text: s.name; font-weight: 700; } B { text: s.text; color: s.level == 1 ? Th.danger : Th.dim; font-size: 13px; } }
+                    VerticalLayout { alignment: center; spacing: 3px; width: 110px; B { text: s.players; font-size: 13px; horizontal-alignment: right; } B { text: s.ping; color: s.level > 0 ? Th.level(s.level) : Th.dim; font-size: 13px; horizontal-alignment: right; } }
+                    VerticalLayout { alignment: center; Btn { text: @tr("Entrar"); kind: "action"; clicked => { Act.act("server.join", s.ip, ""); } } }
+                    VerticalLayout { alignment: center; Btn { icon: Icons.pencil; tip: @tr("Editar"); clicked => { Lib.srv-at = s.at; Lib.srv-name = s.name; Lib.srv-ip = s.ip; App.dlg-error = ""; App.dialog = "server"; } } }
+                    VerticalLayout { alignment: center; Btn { icon: Icons.trash; kind: "danger"; tip: @tr("Quitar"); clicked => { Act.act("server.remove", s.at, s.name); } } }
+                }
+            }
+        }
+        Bar { x: parent.width - 12px; height: parent.height; total: lv.content-height; page: lv.visible-height; pos <=> lv.content-y; }
+    }
+}
+
+component ShotCell inherits Rectangle {
+    in property <Shot> s;
+    visible: !s.empty;
+    horizontal-stretch: 1;
+    Rectangle { background: Th.line; }
+    Image { x: 2px; y: 2px; width: parent.width - 4px; height: parent.height - 4px; source: s.thumb; image-fit: cover; }
+    if ta.has-hover : Rectangle { border-width: 4px; border-color: Th.text; }
+    if ta.has-hover : Rectangle { y: parent.height - 28px; height: 24px; x: 4px; width: parent.width - 8px; background: Th.line; B { x: 8px; width: parent.width - 16px; text: s.title; font-size: 13px; color: #f1eee0; } }
+    ta := TouchArea { enabled: !s.empty; mouse-cursor: pointer; accessible-role: button; accessible-label: s.line; clicked => { Act.act("shot.open", s.path, ""); } }
+}
+export component ShotsPage inherits VerticalLayout {
+    padding: 24px; padding-left: 32px; padding-right: 32px; spacing: 12px;
+    PageHead {
+        title: @tr("Capturas");
+        if Lib.shot-insts.length > 2 : Drop { width: 260px; label: @tr("Instancia"); model: Lib.shot-insts; current: Lib.shots-of; picked(v) => { Lib.shots-of = v; Act.act("shots", "", ""); } }
+    }
+    if Lib.shot-count == 0 : Empty { vertical-stretch: 1; icon: Icons.picture; title: @tr("Aún no hay capturas"); text: @tr("Pulsa F2 dentro del juego y aparecerán aquí."); }
+    if Lib.shot-count > 0 : Rectangle {
+        vertical-stretch: 1;
+        lv := ListView {
+            width: parent.width - 16px; height: parent.height;
+            vertical-scrollbar-policy: always-off; horizontal-scrollbar-policy: always-off;
+            for l in Lib.shots : Rectangle {
+                height: l.head != "" ? 36px : ((lv.width - 24px) / 4 * 0.5625 + 8px);
+                if l.head != "" : H { x: 0; width: parent.width; height: 36px; text: l.head; color: Th.dim; }
+                if l.head == "" : HorizontalLayout { spacing: 8px; padding-bottom: 8px; ShotCell { s: l.a; } ShotCell { s: l.b; } ShotCell { s: l.c; } ShotCell { s: l.d; } }
+            }
+        }
+        Bar { x: parent.width - 12px; height: parent.height; total: lv.content-height; page: lv.visible-height; pos <=> lv.content-y; }
+    }
+}
+
+export component CrashPage inherits VerticalLayout {
+    padding: 24px; padding-left: 32px; padding-right: 32px; padding-top: 16px; spacing: 12px;
+    HorizontalLayout {
+        spacing: 12px; vertical-stretch: 0; height: 40px;
+        Btn { width: 36px; icon: Icons.left; tip: @tr("Volver"); clicked => { Act.act("back", "", ""); } }
+        H { text: Lib.crash-title; size: 24px; horizontal-stretch: 1; }
+        Btn { icon: Icons.copy; tip: @tr("Copiar, sin datos personales"); clicked => { Act.act("crash.copy", "", ""); } }
+        Btn { icon: Icons.upload; text: @tr("Compartir"); clicked => { Act.act("crash.share", "", ""); } }
+        Btn { text: @tr("Jugar"); kind: "action"; icon: Icons.play; clicked => { Act.act("play", Lib.crash-id, ""); } }
+    }
+    if Lib.bisect > 0 : Notice {
+        level: 3;
+        title: @tr("Buscando el mod culpable, intento {}", Lib.bisect);
+        detail: Lib.bisect-text;
+    }
+    if Lib.bisect > 0 : HorizontalLayout {
+        spacing: 8px; alignment: start; vertical-stretch: 0;
+        Btn { text: @tr("Probar ahora"); kind: "action"; icon: Icons.play; clicked => { Act.act("play.force", Lib.crash-id, ""); } }
+        Btn { text: @tr("Ha vuelto a fallar"); clicked => { Act.act("bisect.answer", Lib.crash-id, "true"); } }
+        Btn { text: @tr("Ahora funciona"); clicked => { Act.act("bisect.answer", Lib.crash-id, "false"); } }
+        Btn { text: @tr("Dejarlo"); clicked => { Act.act("bisect.stop", Lib.crash-id, ""); } }
+    }
+    if Lib.crash-link != "" : Notice { level: 0; title: Lib.crash-link; detail: @tr("El enlace está en el portapapeles."); action: @tr("Abrir"); acted => { Act.act("url", Lib.crash-link, ""); } }
+    if Lib.bisect == 0 : VerticalLayout {
+        spacing: 6px; vertical-stretch: 0;
+        for c in Lib.causes : Notice { title: c.title; detail: c.detail; action: c.action; acted => { Act.act(c.cmd, Lib.crash-id, ""); } }
+        if Lib.causes.length == 0 : Notice { level: 2; title: @tr("No hay una causa clara."); detail: @tr("El registro no coincide con ningún fallo conocido. Si usas mods, busca cuál lo provoca."); action: @tr("Buscar el mod culpable"); acted => { Act.act("bisect.start", Lib.crash-id, ""); } }
+    }
+    LogView { vertical-stretch: 1; min-height: 120px; lines: Lib.crash-log; }
+}

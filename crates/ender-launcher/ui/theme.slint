@@ -1,0 +1,101 @@
+import "fonts/Jersey10-Regular.ttf";
+import "fonts/AtkinsonHyperlegibleNext.ttf";
+
+// Colores y medidas. Los valores los pone el núcleo según el tema activo.
+export global Th {
+    in property <color> bg: #15121d;
+    in property <color> panel: #231e2e;
+    in property <color> raised: #342d43;
+    in property <color> text: #f1eee0;
+    in property <color> dim: #aaa2b8;
+    in property <color> accent: #e6e3a4;
+    in property <color> action: #1b7360;
+    in property <color> on-action: #f1eee0;
+    in property <color> danger: #e8837a;
+    in property <color> warn: #e8b45a;
+    in property <color> ok: #6fcf9f;
+    in property <color> hi: #51476a;
+    in property <color> lo: #120f19;
+    in property <color> line: #08070b;
+    in property <color> action-hi: #39b897;
+    in property <color> action-lo: #125244;
+    in property <color> title: #f1eee0;
+    in property <color> title-dim: #aaa2b8;
+
+    in property <bool> compact;
+    in property <bool> reading-font;
+    in property <bool> still;
+    // Píxeles físicos por píxel lógico: el arte se ajusta para no caer en escalas partidas.
+    in property <float> sf: 1;
+
+    out property <string> pixel: reading-font ? "Atkinson Hyperlegible Next" : "Jersey 10";
+    out property <string> read: "Atkinson Hyperlegible Next";
+    out property <string> mono: "monospace";
+    out property <length> row: compact ? 40px : 52px;
+    out property <duration> fast: still ? 0ms : 80ms;
+    // La fuente de lectura es más ancha y alta: se reduce para que quepa igual.
+    public pure function px-font(s: length) -> length {
+        return reading-font ? (s * 0.72).max(13px) : s;
+    }
+    public pure function level(l: int) -> color {
+        return l == 1 ? danger : l == 2 ? warn : l == 3 ? accent : ok;
+    }
+    public pure function texel(k: float) -> length {
+        return max(1, floor(k * sf + 0.01)) / sf * 1px;
+    }
+}
+
+export global Icons {
+    out property <image> play: @image-url("art/ui/play.png");
+    out property <image> chest: @image-url("art/ui/chest.png");
+    out property <image> compass: @image-url("art/ui/compass.png");
+    out property <image> player: @image-url("art/ui/player.png");
+    out property <image> server: @image-url("art/ui/server.png");
+    out property <image> picture: @image-url("art/ui/picture.png");
+    out property <image> gear: @image-url("art/ui/gear.png");
+    out property <image> search: @image-url("art/ui/search.png");
+    out property <image> close: @image-url("art/ui/close.png");
+    out property <image> min: @image-url("art/ui/min.png");
+    out property <image> max: @image-url("art/ui/max.png");
+    out property <image> restore: @image-url("art/ui/restore.png");
+    out property <image> plus: @image-url("art/ui/plus.png");
+    out property <image> pencil: @image-url("art/ui/pencil.png");
+    out property <image> trash: @image-url("art/ui/trash.png");
+    out property <image> folder: @image-url("art/ui/folder.png");
+    out property <image> check: @image-url("art/ui/check.png");
+    out property <image> warn: @image-url("art/ui/warn.png");
+    out property <image> error: @image-url("art/ui/error.png");
+    out property <image> info: @image-url("art/ui/info.png");
+    out property <image> lock: @image-url("art/ui/lock.png");
+    out property <image> refresh: @image-url("art/ui/refresh.png");
+    out property <image> stop: @image-url("art/ui/stop.png");
+    out property <image> copy: @image-url("art/ui/copy.png");
+    out property <image> link: @image-url("art/ui/link.png");
+    out property <image> up: @image-url("art/ui/up.png");
+    out property <image> down: @image-url("art/ui/down.png");
+    out property <image> left: @image-url("art/ui/left.png");
+    out property <image> right: @image-url("art/ui/right.png");
+    out property <image> dots: @image-url("art/ui/dots.png");
+    out property <image> undo: @image-url("art/ui/undo.png");
+    out property <image> download: @image-url("art/ui/download.png");
+    out property <image> upload: @image-url("art/ui/upload.png");
+    out property <image> clock: @image-url("art/ui/clock.png");
+    out property <image> globe: @image-url("art/ui/globe.png");
+    out property <image> keyboard: @image-url("art/ui/keyboard.png");
+    out property <image> palette: @image-url("art/ui/palette.png");
+    out property <image> cube: @image-url("art/ui/cube.png");
+    out property <image> star: @image-url("art/ui/star.png");
+    out property <image> java: @image-url("art/ui/java.png");
+    out property <image> hopper: @image-url("art/ui/hopper.png");
+
+    public pure function level(l: int) -> image {
+        return l == 1 ? error : l == 2 ? warn : l == 3 ? info : check;
+    }
+    public pure function named(n: string) -> image {
+        return n == "play" ? play : n == "instances" ? chest : n == "explore" ? compass : n == "skins" ? player : n == "servers" ? server : n == "shots" ? picture : n == "settings" ? gear
+            : n == "edit" ? pencil : n == "copy" ? copy : n == "folder" ? folder : n == "trash" ? trash : n == "link" ? link : n == "upload" ? upload : n == "stop" ? stop
+            : n == "plus" ? plus : n == "lock" ? lock : n == "refresh" ? refresh : n == "check" ? check : n == "palette" ? palette : n == "up" ? up : n == "down" ? down : n == "clock" ? clock
+            : n == "gauge" ? clock : n == "keys" ? keyboard : n == "armor" ? lock : n == "potion" ? hopper : n == "spyglass" ? search : n == "boots" ? right : n == "torch" ? star : n == "player" ? player : n == "compass" ? compass
+            : n == "undo" ? undo : n == "java" ? java : n == "globe" ? globe : cube;
+    }
+}

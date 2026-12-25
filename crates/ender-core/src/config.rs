@@ -181,6 +181,50 @@ impl Settings {
         }
         self.look.nav_hidden.retain(|p| p != "play" && p != "settings");
     }
+    /// Cambia un ajuste por su ruta (`look.theme`), respetando el tipo que ya tiene.
+    pub fn set(&mut self, key: &str, val: &str) -> Result<()> {
+        let bad = || Error::Invalid(format!("{key} = {val}"));
+        let mut t = toml::Table::try_from(&*self).map_err(|e| Error::parse("settings", e))?;
+        let (dir, leaf) = key.split_once('.').map_or((None, key), |(a, b)| (Some(a), b));
+        let at = match dir {
+            Some(d) => t.get_mut(d).and_then(toml::Value::as_table_mut).ok_or_else(bad)?,
+            None => &mut t,
+        };
+        let v = at.get_mut(leaf).ok_or_else(bad)?;
+        *v = match v {
+            toml::Value::Boolean(_) => toml::Value::Boolean(val == "true"),
+            toml::Value::Integer(_) => toml::Value::Integer(val.trim().parse::<f64>().map_err(|_| bad())?.clamp(0.0, 1e6) as i64),
+            toml::Value::Float(_) => toml::Value::Float(val.trim().parse().map_err(|_| bad())?),
+            toml::Value::String(_) => toml::Value::String(val.into()),
+            _ => return Err(bad()),
+        };
+        *self = t.try_into().map_err(|e| Error::parse("settings", e))?;
+        Ok(())
+    }
+    /// Ajustes y temas propios en un solo fichero. No contiene cuentas ni rutas de datos.
+    pub fn export(ctx: &crate::Ctx, to: &Path) -> Result<()> {
+        let mut t = toml::Table::try_from(ctx.settings()).map_err(|e| Error::parse("settings", e))?;
+        t.remove("selected_instance");
+        let mut themes = toml::Table::new();
+        for th in crate::theme::list(ctx).iter().filter(|t| !t.is_builtin()) {
+            themes.insert(th.id.clone(), toml::Value::String(th.to_toml()));
+        }
+        t.insert("themes".into(), themes.into());
+        crate::fsx::write_atomic(to, t.to_string().as_bytes())
+    }
+    pub fn import(ctx: &crate::Ctx, from: &Path) -> Result<()> {
+        let mut t: toml::Table = crate::fsx::read_text(from)?.parse().map_err(|e| Error::parse(from.display().to_string(), e))?;
+        let themes = t.remove("themes");
+        let (mut s, _) = Self::parse(&t.to_string())?;
+        for (id, v) in themes.as_ref().and_then(toml::Value::as_table).into_iter().flatten() {
+            if let Some(v) = v.as_str() {
+                crate::theme::Theme::parse(&crate::fsx::slug(id), v, None)?.save(ctx)?;
+            }
+        }
+        let now = ctx.settings();
+        (s.onboarded, s.selected_instance) = (now.onboarded, now.selected_instance);
+        ctx.update_settings(|x| *x = s).map(|_| ())
+    }
     pub fn save(&self, p: &Paths) -> Result<()> {
         self.save_file(&Self::file(p))
     }
@@ -222,5 +266,26 @@ mod tests {
         std::fs::write(&f, "esto no es toml").unwrap();
         assert_eq!(Settings::load_file(&f).unwrap(), Settings::default());
         assert!(d.path().join("settings.toml.broken").exists());
+    }
+    #[test]
+    fn set_by_key_and_bundle() {
+        let mut s = Settings::default();
+        s.set("look.nav_right", "true").unwrap();
+        s.set("look.scene_dim", "0.35").unwrap();
+        s.set("game.memory_mb", "4096").unwrap();
+        s.set("on_play", "keep").unwrap();
+        assert!(s.look.nav_right && s.game.memory_mb == 4096 && s.on_play == "keep" && (s.look.scene_dim - 0.35).abs() < 1e-6);
+        assert!(s.set("look.nada", "1").is_err() && s.set("game.memory_mb", "x").is_err());
+        let (t, ctx) = crate::instance::tests::ctx();
+        ctx.update_settings(|s| s.look.theme = "nether".into()).unwrap();
+        let mut th = crate::theme::Theme::builtin("end").unwrap();
+        (th.id, th.name) = ("mio".into(), "Mío".into());
+        th.save(&ctx).unwrap();
+        let f = t.path().join("copia.toml");
+        Settings::export(&ctx, &f).unwrap();
+        let (_t2, other) = crate::instance::tests::ctx();
+        Settings::import(&other, &f).unwrap();
+        assert_eq!(other.settings().look.theme, "nether");
+        assert_eq!(crate::theme::load(&other, "mio").name, "Mío");
     }
 }

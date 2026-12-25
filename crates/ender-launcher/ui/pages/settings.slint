@@ -1,0 +1,211 @@
+import { AboutSlint } from "std-widgets.slint";
+import { Th, Icons, H, B, P, Px, Pic, Btn, Block, Field, Drop, Toggle, Slide, Scroll, Notice, Empty, PageHead } from "../widgets.slint";
+import { ScenePicker, Swatches } from "pickers.slint";
+import { App, Act, Cfg, Lib, Theme } from "../state.slint";
+
+// Fila de ajuste. El buscador mira en todas las secciones a la vez.
+component Row inherits Rectangle {
+    in property <string> section;
+    in property <string> label;
+    in property <string> hint;
+    property <bool> show: Cfg.query == "" ? Cfg.section == root.section : Act.matches(root.label + " " + root.hint, Cfg.query);
+    visible: show;
+    height: show ? rl.preferred-height : 0px;
+    clip: !show;
+    rl := VerticalLayout {
+        alignment: start;
+        HorizontalLayout {
+            padding-top: 8px; padding-bottom: 8px; spacing: 24px;
+            VerticalLayout { alignment: center; spacing: 2px; horizontal-stretch: 1; width: 45%; B { text: root.label; } if root.hint != "" : P { text: root.hint; font-size: 13px; } }
+            VerticalLayout { alignment: center; horizontal-stretch: 1; width: 50%; @children }
+        }
+    }
+}
+component Tall inherits Rectangle {
+    in property <string> section;
+    in property <string> label;
+    in property <string> hint;
+    property <bool> show: Cfg.query == "" ? Cfg.section == root.section : Act.matches(root.label + " " + root.hint, Cfg.query);
+    visible: show;
+    height: show ? rl.preferred-height : 0px;
+    clip: !show;
+    rl := VerticalLayout {
+        padding-top: 8px; padding-bottom: 12px; spacing: 8px; alignment: start;
+        H { text: root.label; }
+        if root.hint != "" : P { text: root.hint; font-size: 13px; }
+        @children
+    }
+}
+
+export component ThemeCard inherits Rectangle {
+    in property <Theme> t;
+    in property <bool> on;
+    callback clicked();
+    width: 132px; height: 100px;
+    accessible-role: button; accessible-label: t.name;
+    accessible-action-default => { root.clicked(); }
+    background: t.bg;
+    Rectangle { x: 0; y: 0; width: 34px; height: 100%; background: t.panel; }
+    for i in 4 : Rectangle { x: 8px; y: 14px + i * 14px; width: 18px; height: 6px; background: i == 0 ? t.accent : t.raised; }
+    Rectangle { x: 46px; y: 14px; width: 60px; height: 8px; background: t.text; }
+    Rectangle { x: 46px; y: 30px; width: 46px; height: 18px; background: t.action; }
+    Rectangle { x: 96px; y: 30px; width: 26px; height: 18px; background: t.raised; }
+    H { x: 46px; y: 66px; width: 84px; height: 24px; text: t.name; color: t.text; }
+    if root.on || fs.has-focus : Rectangle { border-width: 4px; border-color: Th.text; }
+    if !root.on && !fs.has-focus : Rectangle { border-width: 2px; border-color: Th.line; }
+    fs := FocusScope { focus-on-click: false; key-pressed(e) => { if (e.text == Key.Return || e.text == Key.Space) { root.clicked(); return accept; } reject } }
+    TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component Sections inherits VerticalLayout {
+    width: 190px; spacing: 2px; alignment: start;
+    for s in [
+        { id: "general", label: @tr("General") }, { id: "look", label: @tr("Aspecto") }, { id: "game", label: @tr("Juego y memoria") }, { id: "java", label: "Java" },
+        { id: "downloads", label: @tr("Descargas") }, { id: "accounts", label: @tr("Cuentas") }, { id: "data", label: @tr("Datos") }, { id: "about", label: @tr("Acerca de") },
+    ] : Rectangle {
+        height: 38px;
+        property <bool> on: Cfg.query == "" && Cfg.section == s.id;
+        background: self.on ? Th.raised : st.has-hover ? Th.raised.with-alpha(0.45) : transparent;
+        accessible-role: tab; accessible-label: s.label; accessible-item-selected: self.on;
+        Rectangle { x: 0; width: 4px; background: parent.on ? Th.accent : transparent; }
+        H { x: 14px; width: parent.width - 18px; height: parent.height; text: s.label; color: parent.on ? Th.accent : Th.dim; }
+        sf := FocusScope { focus-on-click: false; key-pressed(e) => { if (e.text == Key.Return || e.text == Key.Space) { Cfg.query = ""; Cfg.section = s.id; Act.act("settings", s.id, ""); return accept; } reject } }
+        st := TouchArea { mouse-cursor: pointer; clicked => { Cfg.query = ""; Cfg.section = s.id; Act.act("settings", s.id, ""); } }
+        if sf.has-focus : Rectangle { border-width: 4px; border-color: Th.text; }
+    }
+}
+
+component Look inherits VerticalLayout {
+    Tall {
+        section: "look"; label: @tr("Tema");
+        FlexboxLayout { spacing: 8px; for t in Cfg.themes : ThemeCard { t: t; on: t.id == Cfg.theme; clicked => { Act.set("look.theme", t.id); } } }
+        if !Cfg.editing : HorizontalLayout {
+            spacing: 8px; alignment: start;
+            Btn { text: @tr("Crear tema"); icon: Icons.palette; clicked => { Act.act("theme.edit", "", ""); } }
+            for t in Cfg.themes : Btn { visible: t.own && t.id == Cfg.theme; width: self.visible ? self.min-width : 0px; text: self.visible ? @tr("Editar") : ""; clicked => { Act.act("theme.edit", t.id, ""); } }
+            Btn { text: @tr("Importar"); clicked => { Act.act("theme.import", "", ""); } }
+            Btn { text: @tr("Exportar"); clicked => { Act.act("theme.export", "", ""); } }
+            for t in Cfg.themes : Btn { visible: t.own && t.id == Cfg.theme; width: self.visible ? 36px : 0px; icon: Icons.trash; kind: "danger"; tip: @tr("Borrar tema"); clicked => { Act.act("theme.delete", t.id, ""); } }
+        }
+        if Cfg.editing : Rectangle {
+            Block { sunken: true; face: Th.panel; }
+            VerticalLayout {
+                padding: 14px; spacing: 10px;
+                Field { text <=> Cfg.ed-name; label: @tr("Nombre del tema"); placeholder: @tr("Nombre del tema"); }
+                for r in [0, 4, 8] : HorizontalLayout {
+                    spacing: 10px;
+                    for t[i] in Cfg.tokens : VerticalLayout {
+                        visible: i >= r && i < r + 4;
+                        width: self.visible ? (root.width - 60px) / 4 : 0px;
+                        spacing: 4px;
+                        B { text: t.label; color: t.low ? Th.warn : Th.dim; font-size: 13px; }
+                        HorizontalLayout { spacing: 6px; Rectangle { width: 36px; background: Th.line; Rectangle { x: 2px; y: 2px; width: 32px; height: 32px; background: t.value; } } Field { min-width: 60px; label: t.label; mono: true; text: t.hex; edited(v) => { Act.act("theme.token", t.id, v); } } }
+                    }
+                }
+                if Cfg.ed-warning != "" : Notice { level: 2; title: @tr("Contraste bajo: cuesta leerlo."); detail: Cfg.ed-warning; }
+                HorizontalLayout { spacing: 8px; alignment: start; Btn { text: @tr("Guardar tema"); kind: "action"; clicked => { Act.act("theme.save", "", ""); } } Btn { text: @tr("Descartar"); clicked => { Act.act("theme.cancel", "", ""); } } }
+            }
+        }
+    }
+    Tall { section: "look"; label: @tr("Color de detalle"); hint: @tr("Vacío usa el del tema."); Swatches { current: Cfg.accent; picked(v) => { Act.set("look.accent", v); } } }
+    Tall { section: "look"; label: @tr("Escena"); hint: @tr("La que usan las instancias sin escena propia."); ScenePicker { current: Cfg.scene; own: true; picked(v) => { Act.set("look.scene", v); } file => { Act.act("scene.file", "", ""); } } }
+    Row { section: "look"; label: @tr("Atenuar la escena"); Slide { label: @tr("Atenuar la escena"); maximum: 80; step: 5; value: Cfg.scene-dim * 100; released(v) => { Act.set("look.scene_dim", v / 100); } } }
+    Row { section: "look"; label: @tr("Densidad"); HorizontalLayout { spacing: 8px; alignment: start; Btn { text: @tr("Cómoda"); on: !Cfg.compact; clicked => { Act.set("look.density", "comfortable"); } } Btn { text: @tr("Compacta"); on: Cfg.compact; clicked => { Act.set("look.density", "compact"); } } } }
+    Row { section: "look"; label: @tr("Tamaño de la interfaz"); Drop { label: @tr("Tamaño de la interfaz"); current: Cfg.scale; model: [{ id: "0", label: @tr("Automático"), detail: "" }, { id: "100", label: "100 %", detail: "" }, { id: "125", label: "125 %", detail: "" }, { id: "150", label: "150 %", detail: "" }, { id: "200", label: "200 %", detail: "" }]; picked(v) => { Act.set("look.scale", v); } } }
+    Row { section: "look"; label: @tr("Fuente de lectura en todas partes"); hint: @tr("Sustituye la fuente pixelada."); Toggle { label: @tr("Fuente de lectura en todas partes"); on: Cfg.reading; toggled(v) => { Act.set("look.reading_font", v ? "true" : "false"); } } }
+    Row { section: "look"; label: @tr("Navegación"); HorizontalLayout { spacing: 8px; alignment: start; Btn { text: @tr("Izquierda"); on: !Cfg.nav-right; clicked => { Act.set("look.nav_right", "false"); } } Btn { text: @tr("Derecha"); on: Cfg.nav-right; clicked => { Act.set("look.nav_right", "true"); } } } }
+    Row { section: "look"; label: @tr("Solo iconos en la navegación"); Toggle { label: @tr("Solo iconos en la navegación"); on: Cfg.nav-icons; toggled(v) => { Act.set("look.nav_icons_only", v ? "true" : "false"); } } }
+    Tall {
+        section: "look"; label: @tr("Secciones"); hint: @tr("Ordénalas u oculta las que no uses.");
+        for n[i] in Cfg.nav : HorizontalLayout {
+            spacing: 8px; alignment: start;
+            Toggle { width: 220px; text: n.label; on: n.on; enabled: n.id != "play" && n.id != "settings"; toggled => { Act.act("nav.toggle", n.id, ""); } }
+            Btn { height: 32px; icon: Icons.up; tip: @tr("Subir"); enabled: i > 0; clicked => { Act.act("nav.move", n.id, "-1"); } }
+            Btn { height: 32px; icon: Icons.down; tip: @tr("Bajar"); enabled: i < Cfg.nav.length - 1; clicked => { Act.act("nav.move", n.id, "1"); } }
+        }
+    }
+    Row { section: "look"; label: @tr("Barra de acceso rápido"); Toggle { label: @tr("Barra de acceso rápido"); on: Cfg.hotbar; toggled(v) => { Act.set("look.show_hotbar", v ? "true" : "false"); } } }
+    Row { section: "look"; label: @tr("Noticias de Minecraft"); Toggle { label: @tr("Noticias de Minecraft"); on: Cfg.news; toggled(v) => { Act.set("look.show_news", v ? "true" : "false"); } } }
+    Row { section: "look"; label: @tr("Tiempo jugado"); Toggle { label: @tr("Tiempo jugado"); on: Cfg.playtime; toggled(v) => { Act.set("look.show_playtime", v ? "true" : "false"); } } }
+    Row { section: "look"; label: @tr("Animación de la escena"); Toggle { label: @tr("Animación de la escena"); on: Cfg.animation; toggled(v) => { Act.set("look.animation", v ? "true" : "false"); } } }
+    Row { section: "look"; label: @tr("Reducir movimiento"); Drop { label: @tr("Reducir movimiento"); current: Cfg.motion; model: [{ id: "auto", label: @tr("Como el sistema"), detail: "" }, { id: "on", label: @tr("Sí"), detail: "" }, { id: "off", label: @tr("No"), detail: "" }]; picked(v) => { Act.set("look.reduce_motion", v); } } }
+    Row { section: "look"; label: @tr("Barra de título del sistema"); Toggle { label: @tr("Barra de título del sistema"); on: Cfg.titlebar; toggled(v) => { Act.set("look.system_titlebar", v ? "true" : "false"); } } }
+}
+
+export component SettingsPage inherits VerticalLayout {
+    padding: 24px; padding-left: 32px; padding-right: 32px; spacing: 16px;
+    PageHead { title: @tr("Ajustes"); Field { width: 280px; text <=> Cfg.query; find: App.find; placeholder: @tr("Buscar un ajuste"); icon: Icons.search; } }
+    HorizontalLayout {
+        spacing: 24px; vertical-stretch: 1;
+        Sections {}
+        sc := Scroll {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                Row { section: "general"; label: @tr("Idioma"); Drop { label: @tr("Idioma"); current: Cfg.language; model: [{ id: "auto", label: @tr("Como el sistema"), detail: "" }, { id: "es", label: "Español", detail: "" }, { id: "en", label: "English", detail: "" }]; picked(v) => { Act.set("language", v); } } }
+                Row { section: "general"; label: @tr("Al empezar a jugar"); hint: @tr("Cerrar libera casi toda la memoria mientras juegas."); Drop { label: @tr("Al empezar a jugar"); current: Cfg.on-play; model: [{ id: "close", label: @tr("Cerrar la ventana"), detail: "" }, { id: "minimize", label: @tr("Minimizar"), detail: "" }, { id: "keep", label: @tr("Dejar abierta"), detail: "" }]; picked(v) => { Act.set("on_play", v); } } }
+                Row { section: "general"; label: @tr("Al terminar"); hint: @tr("Si el juego falla, el diagnóstico se abre siempre."); Drop { label: @tr("Al terminar"); current: Cfg.on-exit; model: [{ id: "reopen", label: @tr("Volver a abrir"), detail: "" }, { id: "nothing", label: @tr("No hacer nada"), detail: "" }]; picked(v) => { Act.set("on_exit", v); } } }
+                Row { section: "general"; label: @tr("Pantalla de inicio"); Drop { label: @tr("Pantalla de inicio"); current: Cfg.start-page; model: Cfg.pages; picked(v) => { Act.set("start_page", v); } } }
+                Row { section: "general"; label: @tr("Avisar al terminar una tarea"); hint: @tr("Solo si la ventana no está delante."); Toggle { label: @tr("Avisar al terminar una tarea"); on: Cfg.notifications; toggled(v) => { Act.set("notifications", v ? "true" : "false"); } } }
+                Look { width: sc.width - 16px; }
+
+                Row {
+                    section: "game"; label: @tr("Memoria"); hint: Cfg.memory == 0 ? @tr("Automática: {} GB", (Cfg.memory-auto / 1024 * 10).round() / 10) : (Cfg.memory / 1024 * 100).round() / 100 + " GB";
+                    HorizontalLayout { spacing: 8px; Slide { label: @tr("Memoria"); minimum: 1024; maximum: Cfg.memory-max; step: 256; value: Cfg.memory == 0 ? Cfg.memory-auto : Cfg.memory; released(v) => { Act.set("game.memory_mb", v.round()); } } Btn { text: @tr("Automática"); on: Cfg.memory == 0; clicked => { Act.set("game.memory_mb", "0"); } } }
+                }
+                if Cfg.memory-note != "" && Cfg.section == "game" && Cfg.query == "" : Notice { level: Cfg.memory-level; title: Cfg.memory-note; }
+                Row { section: "game"; label: @tr("Tamaño de la ventana del juego"); hint: @tr("Con 0 decide Minecraft."); HorizontalLayout { spacing: 8px; Field { min-width: 80px; label: @tr("Ancho"); input-type: number; text: Cfg.width; edited(v) => { Act.set("game.width", v); } } H { text: "×"; } Field { min-width: 80px; label: @tr("Alto"); input-type: number; text: Cfg.height; edited(v) => { Act.set("game.height", v); } } } }
+                Row { section: "game"; label: @tr("Pantalla completa"); Toggle { label: @tr("Pantalla completa"); on: Cfg.fullscreen; toggled(v) => { Act.set("game.fullscreen", v ? "true" : "false"); } } }
+                Row { section: "game"; label: @tr("Argumentos de Java"); hint: @tr("Vacío usa los que recomienda cada versión."); Field { mono: true; label: @tr("Argumentos de Java"); text: Cfg.jvm; edited(v) => { Act.set("game.jvm_args", v); } } }
+
+                Row { section: "java"; label: "Java"; hint: @tr("Automático descarga el que pide cada versión."); HorizontalLayout { spacing: 8px; Drop { label: "Java"; model: Cfg.java-list; current: Cfg.java; picked(v) => { Act.set("game.java_path", v); } } Btn { icon: Icons.folder; tip: @tr("Elegir otro"); clicked => { Act.act("java.pick", "global", ""); } } } }
+                Tall {
+                    section: "java"; label: @tr("Java encontrados");
+                    if Cfg.javas-busy : P { text: @tr("Buscando"); }
+                    if !Cfg.javas-busy && Cfg.javas.length == 0 : P { text: @tr("Ninguno. Se descargará al instalar una versión."); }
+                    for j[i] in Cfg.javas : Rectangle { height: 48px; background: mod(i, 2) == 0 ? Th.panel : transparent; HorizontalLayout { padding-left: 12px; padding-right: 12px; spacing: 12px; VerticalLayout { alignment: center; Px { source: Icons.java; tint: Th.dim; } } VerticalLayout { alignment: center; spacing: 2px; horizontal-stretch: 1; B { text: j.name; font-weight: 700; } B { text: j.path; color: Th.dim; font-size: 13px; } } if j.managed : B { text: @tr("Del launcher"); color: Th.dim; font-size: 13px; } } }
+                }
+
+                Row { section: "downloads"; label: @tr("Descargas a la vez"); hint: @tr("Baja el número si tu conexión se satura."); HorizontalLayout { spacing: 12px; Slide { label: @tr("Descargas a la vez"); minimum: 1; maximum: 32; value: Cfg.parallel; changed-to(v) => { pt.text = v.round(); } released(v) => { Act.set("downloads.parallel", v.round()); } } pt := H { width: 32px; text: Cfg.parallel; } } }
+
+                Tall {
+                    section: "accounts"; label: @tr("Perfiles de jugador"); hint: @tr("Perfiles locales, sin cuenta en línea. Cambiar el nombre cambia el identificador y, con él, tu inventario en los mundos.");
+                    for p[i] in Lib.profiles : Rectangle {
+                        height: 56px; background: p.on ? Th.raised : mod(i, 2) == 0 ? Th.panel : transparent;
+                        HorizontalLayout {
+                            padding-left: 12px; padding-right: 8px; spacing: 12px;
+                            VerticalLayout { alignment: center; Pic { source: p.face; size: 32px; } }
+                            VerticalLayout { alignment: center; spacing: 2px; horizontal-stretch: 1; B { text: p.name; font-weight: 700; } B { text: p.uuid; color: Th.dim; font-size: 13px; } }
+                            if p.on : H { text: @tr("En uso"); color: Th.accent; }
+                            if !p.on : VerticalLayout { alignment: center; Btn { text: @tr("Usar"); clicked => { Act.act("profile.use", p.name, ""); } } }
+                            VerticalLayout { alignment: center; Btn { icon: Icons.pencil; tip: @tr("Cambiar nombre"); clicked => { Act.act("profile.rename", p.name, ""); } } }
+                            VerticalLayout { alignment: center; Btn { icon: Icons.trash; kind: "danger"; tip: @tr("Borrar perfil"); clicked => { Act.act("profile.delete", p.name, ""); } } }
+                        }
+                    }
+                    HorizontalLayout { alignment: start; Btn { text: @tr("Añadir perfil"); icon: Icons.plus; kind: "action"; clicked => { Act.act("profile.add", "", ""); } } }
+                }
+
+                Tall {
+                    section: "data"; label: @tr("Carpeta de datos"); hint: Cfg.data-dir;
+                    HorizontalLayout { spacing: 8px; alignment: start; Btn { text: @tr("Abrir carpeta"); icon: Icons.folder; clicked => { Act.act("data.folder", "", ""); } } Btn { text: @tr("Mover"); clicked => { Act.act("data.move", "", ""); } } }
+                }
+                Tall {
+                    section: "data"; label: @tr("Espacio usado");
+                    if Cfg.usage-busy : P { text: @tr("Calculando"); }
+                    for u[i] in Cfg.usage : Rectangle { height: 40px; background: mod(i, 2) == 0 ? Th.panel : transparent; HorizontalLayout { padding-left: 12px; padding-right: 12px; B { text: u.label; horizontal-stretch: 1; } B { text: u.size; color: Th.dim; } } }
+                    HorizontalLayout { alignment: start; Btn { text: @tr("Limpiar lo que no se usa"); icon: Icons.trash; enabled: !Cfg.usage-busy; tip: @tr("Versiones, mods y miniaturas que ninguna instancia necesita"); clicked => { Act.act("data.clean", "", ""); } } }
+                }
+                Tall {
+                    section: "data"; label: @tr("Copia de los ajustes"); hint: @tr("Un fichero con ajustes y temas.");
+                    HorizontalLayout { spacing: 8px; alignment: start; Btn { text: @tr("Exportar"); icon: Icons.upload; clicked => { Act.act("settings.export", "", ""); } } Btn { text: @tr("Importar"); icon: Icons.download; clicked => { Act.act("settings.import", "", ""); } } }
+                }
+
+                Tall {
+                    section: "about"; label: "Ender Launcher";
+                    hint: @tr("Versión {}. No es un producto oficial de Minecraft ni está asociado a Mojang o Microsoft.", App.version);
+                    HorizontalLayout { alignment: start; spacing: 24px; Px { source: @image-url("../art/logo.png"); k: 6; } VerticalLayout { alignment: center; width: 240px; AboutSlint { height: 90px; } } }
+                    P { text: @tr("Fuentes: Jersey 10 y Atkinson Hyperlegible Next, con licencia OFL. Contenido: Modrinth. Registros compartidos: mclo.gs."); }
+                }
+            }
+        }
+    }
+}

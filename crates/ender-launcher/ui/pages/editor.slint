@@ -1,0 +1,440 @@
+import { ListView } from "std-widgets.slint";
+import { Th, Icons, H, B, P, Px, Pic, Btn, Block, Field, Drop, Toggle, Slide, Bar, Scroll, Tab, RowBase, Empty, Notice, Labeled, Progress } from "../widgets.slint";
+import { ScenePicker, Swatches } from "pickers.slint";
+import { App, Act, Ed, Cfg, Line } from "../state.slint";
+
+// Marca de valor heredado o propio.
+component Origin inherits HorizontalLayout {
+    in property <bool> own;
+    in property <string> key;
+    spacing: 8px;
+    alignment: start;
+    height: 28px;
+    B { text: root.own ? @tr("Solo en esta instancia") : @tr("Igual que el ajuste general"); color: Th.dim; font-size: 13px; }
+    if root.own : Btn { height: 28px; text: @tr("Volver al general"); icon: Icons.undo; clicked => { Act.iset(root.key, ""); } }
+}
+component Group inherits VerticalLayout {
+    in property <string> title;
+    in property <string> hint;
+    spacing: 8px;
+    padding-bottom: 24px;
+    alignment: start;
+    H { text: root.title; size: 24px; }
+    if root.hint != "" : P { text: root.hint; font-size: 13px; }
+    @children
+}
+
+component ItemList inherits Rectangle {
+    in property <bool> mods;
+    lv := ListView {
+        width: parent.width - 16px; height: parent.height;
+        vertical-scrollbar-policy: always-off; horizontal-scrollbar-policy: always-off;
+        for m[i] in Ed.items : RowBase {
+            height: Th.row;
+            index: i; label: m.title; on: m.picked;
+            clicked => { Act.act("item.pick", m.file, ""); }
+            opened => { Act.act("item.open", m.file, ""); }
+            menu => { Act.act("item.menu", m.file, self.menu-x / 1px + "," + self.menu-y / 1px); }
+            HorizontalLayout {
+                padding-left: 14px; padding-right: 8px; spacing: 12px;
+                VerticalLayout { alignment: center; Toggle { width: 28px; label: @tr("Activar {}", m.title); on: m.on; toggled => { Act.act("item.toggle", m.file, ""); } } }
+                VerticalLayout { alignment: center; Pic { source: m.icon; size: 32px; opacity: m.on ? 1 : 0.45; } }
+                VerticalLayout {
+                    alignment: center; spacing: 2px; horizontal-stretch: 1;
+                    B { text: m.title; font-weight: 700; color: m.on ? Th.text : Th.dim; }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        if m.level > 0 : VerticalLayout { alignment: center; Px { source: Icons.level(m.level); tint: Th.level(m.level); } }
+                        B { text: m.level > 0 ? m.note : m.version; color: m.level > 0 ? Th.level(m.level) : Th.dim; font-size: 13px; horizontal-stretch: 1; }
+                    }
+                }
+                if m.locked : VerticalLayout { alignment: center; Px { source: Icons.lock; tint: Th.accent; } }
+                if m.update != "" && !m.locked : VerticalLayout { alignment: center; Btn { height: 32px; text: @tr("Actualizar"); tip: m.update; clicked => { Act.act("item.update", m.file, ""); } } }
+                VerticalLayout { alignment: center; mb := Btn { width: 36px; height: 32px; icon: Icons.dots; tip: @tr("Más acciones"); clicked => { Act.act("item.menu", m.file, (mb.absolute-position.x - 180px) / 1px + "," + (mb.absolute-position.y + 34px) / 1px); } } }
+            }
+        }
+    }
+    Bar { x: parent.width - 12px; height: parent.height; total: lv.content-height; page: lv.visible-height; pos <=> lv.content-y; }
+}
+
+component ContentTab inherits VerticalLayout {
+    spacing: 12px;
+    HorizontalLayout {
+        spacing: 8px; vertical-stretch: 0;
+        Btn { text: @tr("Mods"); on: Ed.kind == "mod"; clicked => { Ed.kind = "mod"; Act.act("items", "", ""); } }
+        Btn { text: @tr("Recursos"); on: Ed.kind == "resourcepack"; clicked => { Ed.kind = "resourcepack"; Act.act("items", "", ""); } }
+        Btn { text: @tr("Shaders"); on: Ed.kind == "shader"; clicked => { Ed.kind = "shader"; Act.act("items", "", ""); } }
+        Btn { text: @tr("Cliente"); on: Ed.kind == "client"; tip: @tr("Módulos de HUD y utilidades del launcher"); clicked => { Ed.kind = "client"; Act.act("items", "", ""); } }
+        Rectangle {}
+        if Ed.can-undo : Btn { icon: Icons.undo; text: App.w > 924px ? @tr("Deshacer") : ""; tip: @tr("Vuelve al estado anterior al último cambio de mods"); clicked => { Act.act("mods.undo", "", ""); } }
+        if Ed.kind != "client" : Btn { icon: Icons.plus; text: App.w > 824px ? @tr("Añadir fichero") : ""; tip: @tr("Añadir un .jar o .zip del disco"); clicked => { Act.act("item.add", "", ""); } }
+        if Ed.kind != "client" : Btn { kind: "action"; icon: Icons.compass; text: @tr("Explorar"); clicked => { Act.act("explore.for", Ed.id, Ed.kind); } }
+    }
+    if Ed.kind != "client" && Ed.items.length + (Ed.query != "" || Ed.filter != "all" ? 1 : 0) > 0 : HorizontalLayout {
+        spacing: 8px; vertical-stretch: 0;
+        Field { text <=> Ed.query; find: App.find; placeholder: @tr("Buscar en esta lista"); icon: Icons.search; edited => { Act.act("items", "", ""); } }
+        Drop {
+            max-width: 190px; label: @tr("Filtro"); current: Ed.filter;
+            model: [{ id: "all", label: @tr("Todos"), detail: "" }, { id: "on", label: @tr("Activos"), detail: "" }, { id: "off", label: @tr("Desactivados"), detail: "" }, { id: "update", label: @tr("Con actualización"), detail: "" }, { id: "problem", label: @tr("Con problemas"), detail: "" }, { id: "auto", label: @tr("Dependencias"), detail: "" }];
+            picked(v) => { Ed.filter = v; Act.act("items", "", ""); }
+        }
+        if Ed.updates > 0 : Btn { text: Ed.updates == 1 ? @tr("Actualizar 1") : @tr("Actualizar {}", Ed.updates); icon: Icons.up; clicked => { Act.act("mods.update-all", "", ""); } }
+        if Ed.updates == 0 : Btn { icon: Icons.refresh; tip: @tr("Buscar actualizaciones"); enabled: !Ed.checking; clicked => { Act.act("mods.check", "", ""); } }
+        lm := Btn { icon: Icons.dots; tip: @tr("Exportar la lista"); clicked => { Act.act("list.menu", "", (lm.absolute-position.x - 180px) / 1px + "," + (lm.absolute-position.y + 40px) / 1px); } }
+    }
+    if Ed.picked > 0 && Ed.kind != "client" : HorizontalLayout {
+        spacing: 8px; vertical-stretch: 0; alignment: start;
+        H { text: Ed.picked == 1 ? @tr("1 elegido") : @tr("{} elegidos", Ed.picked); color: Th.accent; }
+        Btn { height: 32px; text: @tr("Activar"); clicked => { Act.act("picked.on", "", ""); } }
+        Btn { height: 32px; text: @tr("Desactivar"); clicked => { Act.act("picked.off", "", ""); } }
+        Btn { height: 32px; text: @tr("Quitar"); kind: "danger"; clicked => { Act.act("picked.remove", "", ""); } }
+        Btn { height: 32px; text: @tr("Ninguno"); clicked => { Act.act("picked.none", "", ""); } }
+    }
+    if Ed.kind == "mod" && Ed.problems.length > 0 : Rectangle {
+        vertical-stretch: 0;
+        height: (pl.preferred-height + 0px).min(App.h * 0.34);
+        Scroll {
+            pl := VerticalLayout {
+                spacing: 6px;
+                if Ed.errors > 1 : HorizontalLayout {
+                    spacing: 8px;
+                    H { text: @tr("{} problemas impiden jugar", Ed.errors); color: Th.danger; horizontal-stretch: 1; }
+                    Btn { text: @tr("Arreglar todo"); kind: "action"; clicked => { Act.act("fix.all", "", ""); } }
+                }
+                for p[i] in Ed.problems : Notice { level: p.level; title: p.title; detail: p.detail; action: p.action; acted => { Act.act("fix", i, ""); } }
+            }
+        }
+    }
+    if Ed.kind != "client" && Ed.items.length > 0 : ItemList { vertical-stretch: 1; }
+    if Ed.kind != "client" && Ed.items.length == 0 : Empty {
+        vertical-stretch: 1;
+        icon: Ed.kind == "mod" ? Icons.cube : Ed.kind == "shader" ? Icons.star : Icons.palette;
+        title: Ed.query != "" || Ed.filter != "all" ? @tr("Nada con ese filtro") : Ed.kind == "mod" ? @tr("Aún no tienes mods") : Ed.kind == "shader" ? @tr("Aún no tienes shaders") : @tr("Aún no tienes packs de recursos");
+        text: Ed.kind == "mod" && Ed.vanilla ? @tr("Vanilla no carga mods. Elige un loader en la pestaña Versión.") : @tr("Explora Modrinth o arrastra aquí un fichero.");
+        action: Ed.kind == "mod" && Ed.vanilla ? @tr("Elegir loader") : @tr("Explorar");
+        acted => { if (Ed.kind == "mod" && Ed.vanilla) { Ed.tab = "version"; } else { Act.act("explore.for", Ed.id, Ed.kind); } }
+    }
+    if Ed.kind == "client" : Scroll {
+        vertical-stretch: 1;
+        VerticalLayout {
+            spacing: 4px;
+            if Ed.vanilla : Notice { level: 2; title: @tr("Vanilla no carga mods."); detail: @tr("Elige un loader para usar los módulos."); action: @tr("Elegir loader"); acted => { Ed.tab = "version"; } }
+            HorizontalLayout {
+                spacing: 8px; padding-bottom: 8px;
+                P { text: @tr("Cada módulo se instala con un mod de Modrinth que encaje con tu versión. Se configuran dentro del juego."); horizontal-stretch: 1; }
+                VerticalLayout { alignment: center; Btn { text: @tr("Activar todo"); enabled: !Ed.vanilla; clicked => { Act.act("module.all", "true", ""); } } }
+                VerticalLayout { alignment: center; Btn { text: @tr("Apagar todo"); enabled: !Ed.vanilla; clicked => { Act.act("module.all", "false", ""); } } }
+            }
+            for m[i] in Ed.modules : Rectangle {
+                height: 48px;
+                background: mod(i, 2) == 0 ? Th.panel : transparent;
+                HorizontalLayout {
+                    padding-left: 12px; padding-right: 12px; spacing: 12px;
+                    VerticalLayout { alignment: center; Px { source: Icons.named(m.icon); tint: m.on ? Th.accent : Th.dim; k: 1; } }
+                    H { text: m.name; width: 180px; }
+                    B { text: m.text; color: Th.dim; font-size: 13px; horizontal-stretch: 1; }
+                    if m.by != "" && App.w > 880px : B { text: m.by; color: Th.dim; font-size: 13px; max-width: 180px; }
+                    VerticalLayout { alignment: center; Toggle { width: 28px; label: m.name; on: m.on; enabled: !Ed.vanilla; toggled(v) => { Act.act("module", m.id, v ? "true" : "false"); } } }
+                }
+            }
+            HorizontalLayout {
+                padding-top: 16px; spacing: 8px;
+                H { text: @tr("Tus mods de cliente"); size: 24px; horizontal-stretch: 1; }
+                Btn { text: @tr("Abrir carpeta"); icon: Icons.folder; clicked => { Act.act("client.folder", "", ""); } }
+            }
+            if Ed.own-mods.length == 0 : P { text: @tr("Deja aquí tus .jar y podrás activarlos en cualquier instancia."); }
+            for m in Ed.own-mods : Rectangle {
+                height: 40px;
+                HorizontalLayout { padding-left: 12px; padding-right: 12px; B { text: m.name; horizontal-stretch: 1; } VerticalLayout { alignment: center; Toggle { width: 28px; label: m.name; on: m.on; toggled(v) => { Act.act("client.own", m.id, v ? "true" : "false"); } } } }
+            }
+        }
+    }
+}
+
+component WorldsTab inherits VerticalLayout {
+    spacing: 12px;
+    HorizontalLayout {
+        spacing: 8px; vertical-stretch: 0;
+        P { text: Ed.quick ? "" : @tr("Esta versión no permite entrar directo a un mundo: hace falta la 1.20 o posterior."); horizontal-stretch: 1; vertical-alignment: center; }
+        Btn { text: @tr("Importar mundo"); icon: Icons.download; clicked => { Act.act("world.import", "", ""); } }
+    }
+    if Ed.worlds.length == 0 && Ed.backups.length == 0 : Empty { vertical-stretch: 1; icon: Icons.globe; title: @tr("Aún no hay mundos"); text: @tr("Juega y crea uno, o importa un .zip."); }
+    if Ed.worlds.length > 0 || Ed.backups.length > 0 : Scroll {
+        vertical-stretch: 1;
+        VerticalLayout {
+            spacing: 4px;
+            for w[i] in Ed.worlds : Rectangle {
+                height: 64px;
+                background: mod(i, 2) == 0 ? Th.panel : transparent;
+                HorizontalLayout {
+                    padding: 8px; spacing: 12px;
+                    VerticalLayout { alignment: center; Pic { source: w.icon; size: 48px; } }
+                    VerticalLayout { alignment: center; spacing: 3px; horizontal-stretch: 1; B { text: w.name; font-weight: 700; } B { text: w.line; color: Th.dim; font-size: 13px; } }
+                    if Ed.quick : VerticalLayout { alignment: center; Btn { icon: Icons.play; kind: "action"; tip: @tr("Jugar en este mundo"); clicked => { Act.act("world.play", w.dir, ""); } } }
+                    VerticalLayout { alignment: center; Btn { text: @tr("Copia"); tip: @tr("Hacer una copia de seguridad"); clicked => { Act.act("world.backup", w.dir, ""); } } }
+                    VerticalLayout { alignment: center; wm := Btn { icon: Icons.dots; tip: @tr("Más acciones"); clicked => { Act.act("world.menu", w.dir, (wm.absolute-position.x - 180px) / 1px + "," + (wm.absolute-position.y + 38px) / 1px); } } }
+                }
+            }
+            if Ed.pack-world != "" : VerticalLayout {
+                padding-top: 16px; spacing: 6px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    H { text: @tr("Datapacks de {}", Ed.pack-world); size: 24px; horizontal-stretch: 1; }
+                    Btn { text: @tr("Explorar"); icon: Icons.compass; clicked => { Act.act("explore.for", Ed.id, "datapack"); } }
+                    Btn { icon: Icons.close; tip: @tr("Cerrar"); clicked => { Act.act("world.packs", "", ""); } }
+                }
+                if Ed.datapacks.length == 0 : P { text: @tr("Este mundo no tiene datapacks."); }
+                for d in Ed.datapacks : HorizontalLayout { height: 40px; spacing: 8px; B { text: d.title; horizontal-stretch: 1; } VerticalLayout { alignment: center; Btn { icon: Icons.trash; kind: "danger"; tip: @tr("Quitar"); clicked => { Act.act("datapack.remove", d.file, ""); } } } }
+            }
+            if Ed.backups.length > 0 : HorizontalLayout { padding-top: 16px; H { text: @tr("Copias de seguridad"); size: 24px; } }
+            for b[i] in Ed.backups : Rectangle {
+                height: 44px;
+                background: mod(i, 2) == 0 ? Th.panel : transparent;
+                HorizontalLayout {
+                    padding-left: 12px; padding-right: 8px; spacing: 8px;
+                    B { text: b.world; width: 220px; }
+                    B { text: b.line; color: Th.dim; font-size: 13px; horizontal-stretch: 1; }
+                    VerticalLayout { alignment: center; Btn { height: 32px; text: @tr("Restaurar"); clicked => { Act.act("backup.restore", b.file, b.world); } } }
+                    VerticalLayout { alignment: center; Btn { height: 32px; icon: Icons.trash; kind: "danger"; tip: @tr("Borrar copia"); clicked => { Act.act("backup.delete", b.file, ""); } } }
+                }
+            }
+        }
+    }
+}
+
+component PerfTab inherits Scroll {
+    VerticalLayout {
+        Group {
+            title: @tr("Memoria");
+            HorizontalLayout {
+                spacing: 16px;
+                Slide { label: @tr("Memoria"); minimum: 1024; maximum: Ed.memory-max; step: 256; value: Ed.memory; changed-to(v) => { mt.text = (v / 1024 * 100).round() / 100 + " GB"; } released(v) => { Act.iset("memory_mb", v.round()); } }
+                mt := H { width: 90px; text: (Ed.memory / 1024 * 100).round() / 100 + " GB"; horizontal-alignment: right; }
+            }
+            if Ed.memory-note != "" : Notice { level: Ed.memory-level; title: Ed.memory-note; }
+            Origin { own: Ed.memory-own; key: "memory_mb"; }
+        }
+        Group {
+            title: "Java";
+            hint: Ed.java-note;
+            HorizontalLayout {
+                spacing: 8px;
+                Drop { label: "Java"; model: Ed.javas; current: Ed.java; picked(v) => { Act.iset("java_path", v == "" ? "auto" : v); } }
+                Btn { text: @tr("Elegir otro"); icon: Icons.folder; clicked => { Act.act("java.pick", "instance", ""); } }
+            }
+            Origin { own: Ed.java-own; key: "java_path"; }
+        }
+        Group {
+            title: @tr("Recolector de basura");
+            hint: @tr("Automático usa el que recomienda cada versión de Minecraft. Cámbialo solo si notas tirones.");
+            HorizontalLayout {
+                spacing: 8px; alignment: start;
+                Btn { text: @tr("Automático"); on: Ed.gc == "auto"; clicked => { Act.iset("gc", "auto"); } }
+                Btn { text: "G1"; on: Ed.gc == "g1"; tip: @tr("Equilibrado. Bueno con poca memoria"); clicked => { Act.iset("gc", "g1"); } }
+                Btn { text: "ZGC"; on: Ed.gc == "zgc"; tip: @tr("Menos tirones. Pide Java 17 y más memoria"); clicked => { Act.iset("gc", "zgc"); } }
+            }
+        }
+        Group {
+            title: @tr("Argumentos de Java");
+            hint: @tr("Si escribes los tuyos, sustituyen a los recomendados por Minecraft.");
+            Field { mono: true; placeholder: "-XX:+UseG1GC"; label: @tr("Argumentos de Java"); text: Ed.jvm; accepted(v) => { Act.iset("jvm_args", v == "" ? " " : v); } edited(v) => { Act.iset("jvm_args", v == "" ? " " : v); } }
+            Origin { own: Ed.jvm-own; key: "jvm_args"; }
+        }
+    }
+}
+
+component WindowTab inherits Scroll {
+    VerticalLayout {
+        Group {
+            title: @tr("Ventana del juego");
+            hint: @tr("Con 0 decide Minecraft.");
+            HorizontalLayout {
+                spacing: 8px; alignment: start;
+                w := Field { width: 120px; label: @tr("Ancho"); input-type: number; text: Ed.width; edited => { Act.iset("window", w.text + "x" + h.text + "x" + (Ed.fullscreen ? "1" : "0")); } }
+                H { text: "×"; }
+                h := Field { width: 120px; label: @tr("Alto"); input-type: number; text: Ed.height; edited => { Act.iset("window", w.text + "x" + h.text + "x" + (Ed.fullscreen ? "1" : "0")); } }
+                Toggle { text: @tr("Pantalla completa"); on: Ed.fullscreen; toggled(v) => { Act.iset("window", w.text + "x" + h.text + "x" + (v ? "1" : "0")); } }
+            }
+            Origin { own: Ed.window-own; key: "window"; }
+        }
+        if Ed.has-gamemode || Ed.has-mangohud || Ed.has-gpu : Group {
+            title: @tr("Gráficos y rendimiento");
+            if Ed.has-gpu : Toggle { text: @tr("Usar la tarjeta gráfica dedicada"); on: Ed.gpu; toggled(v) => { Act.iset("discrete_gpu", v ? "true" : ""); } }
+            if Ed.has-gamemode : Toggle { text: "GameMode"; on: Ed.gamemode; toggled(v) => { Act.iset("gamemode", v ? "true" : ""); } }
+            if Ed.has-mangohud : Toggle { text: "MangoHud"; on: Ed.mangohud; toggled(v) => { Act.iset("mangohud", v ? "true" : ""); } }
+        }
+        Group {
+            title: @tr("Variables de entorno");
+            hint: @tr("Separadas por espacios: NOMBRE=valor");
+            Field { mono: true; label: @tr("Variables de entorno"); text: Ed.env; edited(v) => { Act.iset("env", v); } }
+        }
+        Group {
+            title: @tr("Órdenes");
+            hint: @tr("Se ejecutan en una terminal del sistema con tus permisos. Pon solo lo que conozcas.");
+            Labeled { label: @tr("Envoltorio (va delante de Java)"); Field { mono: true; label: @tr("Envoltorio"); text: Ed.wrapper; edited(v) => { Act.iset("wrapper", v); } } }
+            Labeled { label: @tr("Antes de jugar"); Field { mono: true; label: @tr("Antes de jugar"); text: Ed.pre; edited(v) => { Act.iset("pre_launch", v); } } }
+            Labeled { label: @tr("Al cerrar el juego"); Field { mono: true; label: @tr("Al cerrar el juego"); text: Ed.post; edited(v) => { Act.iset("post_exit", v); } } }
+        }
+    }
+}
+
+component LookTab inherits Scroll {
+    VerticalLayout {
+        Group {
+            title: @tr("Nombre y grupo");
+            HorizontalLayout {
+                spacing: 8px;
+                Field { label: @tr("Nombre"); text: Ed.name; edited(v) => { Act.iset("name", v); } }
+                Field { label: @tr("Grupo"); placeholder: @tr("Sin grupo"); text: Ed.group; edited(v) => { Act.iset("group", v); } }
+            }
+        }
+        Group {
+            title: @tr("Icono");
+            for row in [0, 12] : HorizontalLayout {
+                spacing: 4px; alignment: start;
+                for p[i] in App.picks : Rectangle {
+                    visible: i >= row && i < row + 12;
+                    width: self.visible ? 48px : 0px; height: 48px;
+                    Block { sunken: true; face: it.has-hover ? Th.raised : Th.panel; }
+                    Pic { source: p.icon; size: 32px; }
+                    if p.id == Ed.icon-id : Rectangle { border-width: 4px; border-color: Th.text; }
+                    it := TouchArea { mouse-cursor: pointer; accessible-role: button; accessible-label: p.label; clicked => { Act.iset("icon", p.id); } }
+                }
+            }
+            HorizontalLayout { alignment: start; Btn { text: @tr("Usar una imagen"); icon: Icons.picture; clicked => { Act.act("icon.file", "", ""); } } }
+        }
+        Group {
+            title: @tr("Escena");
+            ScenePicker { current: Ed.scene; own: true; picked(v) => { Act.iset("scene", v); } file => { Act.act("scene.file", Ed.id, ""); } }
+        }
+        Group {
+            title: @tr("Color propio");
+            hint: @tr("Cambia el color de detalle cuando esta instancia está elegida.");
+            Swatches { current: Ed.accent; picked(v) => { Act.iset("accent", v); } }
+        }
+        Group {
+            title: @tr("Perfil de jugador");
+            Drop { max-width: 320px; label: @tr("Perfil de jugador"); model: Ed.profiles; current: Ed.profile; picked(v) => { Act.iset("profile", v); } }
+        }
+    }
+}
+export component LogView inherits Rectangle {
+    in property <[Line]> lines;
+    in property <bool> follow;
+    Block { sunken: true; face: Th.bg; }
+    lv := ListView {
+        x: 6px; y: 6px; width: parent.width - 28px; height: parent.height - 12px;
+        vertical-scrollbar-policy: always-off; horizontal-scrollbar-policy: always-off;
+        for l in root.lines : Text {
+            width: lv.visible-width;
+            font-family: Th.mono; font-size: 13px;
+            text: l.text;
+            wrap: char-wrap;
+            color: l.level == 3 ? Th.danger : l.level == 2 ? Th.warn : l.level == 0 ? Th.dim : Th.text;
+        }
+        changed content-height => { if (root.follow) { self.content-y = -(self.content-height - self.visible-height).max(0px); } }
+    }
+    Bar { x: parent.width - 16px; y: 4px; height: parent.height - 8px; total: lv.content-height; page: lv.visible-height; pos <=> lv.content-y; }
+}
+component LogTab inherits VerticalLayout {
+    spacing: 8px;
+    HorizontalLayout {
+        spacing: 8px; vertical-stretch: 0;
+        Drop { max-width: 260px; label: @tr("Registro"); model: Ed.log-sources; current: Ed.log-source; picked(v) => { Ed.log-source = v; Act.act("log", "", ""); } }
+        Field { text <=> Ed.log-query; find: App.find; placeholder: @tr("Buscar"); icon: Icons.search; edited => { Act.act("log.filter", "", ""); } }
+        Drop { max-width: 170px; label: @tr("Nivel"); current: Ed.log-level; model: [{ id: "0", label: @tr("Todo"), detail: "" }, { id: "2", label: @tr("Avisos"), detail: "" }, { id: "3", label: @tr("Errores"), detail: "" }]; picked(v) => { Ed.log-level = v.to-float(); Act.act("log.filter", "", ""); } }
+        Btn { icon: Icons.down; on: Ed.log-follow; tip: @tr("Seguir el final"); clicked => { Ed.log-follow = !Ed.log-follow; } }
+        Btn { icon: Icons.copy; tip: @tr("Copiar, sin datos personales"); clicked => { Act.act("log.copy", "", ""); } }
+        Btn { icon: Icons.upload; tip: @tr("Compartir"); clicked => { Act.act("log.share", "", ""); } }
+        Btn { icon: Icons.search; text: App.w > 964px ? @tr("Diagnosticar") : ""; tip: @tr("Analizar el último fallo"); clicked => { Act.act("diagnose", Ed.id, ""); } }
+    }
+    if Ed.log.length == 0 : Empty { vertical-stretch: 1; icon: Icons.info; title: @tr("Nada que mostrar"); text: @tr("El registro aparece aquí mientras juegas."); }
+    if Ed.log.length > 0 : LogView { vertical-stretch: 1; lines: Ed.log; follow: Ed.log-follow; }
+}
+
+component VersionTab inherits Scroll {
+    property <bool> changed-any: Ed.to-mc != Ed.mc || Ed.to-loader != Ed.loader || (Ed.to-lv != Ed.lv && Ed.to-loader != "vanilla");
+    VerticalLayout {
+        if Ed.pack != "" : Group {
+            title: @tr("Modpack");
+            hint: Ed.pack;
+            HorizontalLayout { alignment: start; Btn { text: @tr("Buscar versiones"); icon: Icons.refresh; clicked => { Act.act("pack.versions", "", ""); } } }
+        }
+        Group {
+            title: @tr("Minecraft y loader");
+            hint: @tr("Antes de cambiar nada verás qué mods tienen versión.");
+            HorizontalLayout {
+                spacing: 8px;
+                Labeled { horizontal-stretch: 1; label: "Minecraft"; Drop { label: "Minecraft"; model: App.mc-list; current: Ed.to-mc; picked(v) => { Ed.to-mc = v; Act.act("ver.loaders", "", ""); } } }
+                Labeled { horizontal-stretch: 1; label: "Loader"; Drop { label: "Loader"; model: Ed.loader-list; current: Ed.to-loader; enabled: !Ed.loaders-busy; picked(v) => { Ed.to-loader = v; Act.act("ver.lv", "", ""); } } }
+                Labeled { horizontal-stretch: 1; label: @tr("Versión del loader"); Drop { label: @tr("Versión del loader"); model: Ed.lv-list; current: Ed.to-lv; enabled: Ed.to-loader != "vanilla" && !Ed.loaders-busy; picked(v) => { Ed.to-lv = v; Act.act("ver.reset", "", ""); } } }
+            }
+            HorizontalLayout {
+                spacing: 8px; alignment: start;
+                Toggle { text: @tr("Snapshots"); on: App.new-snap; toggled(v) => { App.new-snap = v; Act.act("mc.list", "", ""); } }
+                Toggle { text: @tr("Antiguas"); on: App.new-old; toggled(v) => { App.new-old = v; Act.act("mc.list", "", ""); } }
+            }
+            HorizontalLayout {
+                spacing: 8px; alignment: start;
+                Btn { text: Ed.sim-busy ? @tr("Comprobando") : @tr("¿Puedo cambiar?"); icon: Icons.search; enabled: root.changed-any && !Ed.sim-busy && !Ed.loaders-busy; clicked => { Act.act("ver.sim", "", ""); } }
+                if Ed.sim-done : Btn { text: @tr("Cambiar"); kind: "action"; enabled: root.changed-any && !Ed.running; tip: Ed.running ? @tr("Cierra el juego antes") : ""; clicked => { Act.act("ver.apply", "", ""); } }
+            }
+            if Ed.sim-done : P { text: Ed.sim-text; color: Th.text; }
+            if Ed.sim-done : VerticalLayout {
+                for s[i] in Ed.sim : Rectangle {
+                    height: 34px;
+                    background: mod(i, 2) == 0 ? Th.panel : transparent;
+                    HorizontalLayout {
+                        padding-left: 12px; padding-right: 12px; spacing: 10px;
+                        VerticalLayout { alignment: center; Px { source: Icons.level(s.level); tint: Th.level(s.level); } }
+                        B { text: s.title; horizontal-stretch: 1; }
+                        B { text: s.note; color: Th.dim; font-size: 13px; }
+                    }
+                }
+            }
+        }
+        Group {
+            title: @tr("Reparar");
+            hint: @tr("Comprueba todos los ficheros del juego y descarga los que fallen. No toca tus mundos ni tus mods.");
+            HorizontalLayout { alignment: start; Btn { text: @tr("Reparar"); icon: Icons.refresh; enabled: !Ed.running; clicked => { Act.act("repair", Ed.id, ""); } } }
+        }
+        Group {
+            title: @tr("Buscar el mod culpable");
+            hint: @tr("Desactiva los mods por mitades y te pregunta tras cada intento. Al final todo vuelve a su sitio.");
+            HorizontalLayout { alignment: start; Btn { text: @tr("Empezar"); enabled: !Ed.vanilla && !Ed.running; clicked => { Act.act("bisect.start", Ed.id, ""); } } }
+        }
+    }
+}
+
+export component EditorPage inherits VerticalLayout {
+    padding: 24px; padding-left: 32px; padding-right: 32px; padding-top: 16px; spacing: 12px;
+    HorizontalLayout {
+        spacing: 12px; vertical-stretch: 0; height: 48px;
+        VerticalLayout { alignment: center; Btn { width: 36px; icon: Icons.left; tip: @tr("Volver"); clicked => { Act.act("back", "", ""); } } }
+        VerticalLayout { alignment: center; Pic { source: Ed.icon; size: 48px; } }
+        VerticalLayout { alignment: center; horizontal-stretch: 1; H { text: Ed.name; size: 24px; height: 26px; } B { text: Ed.line; color: Th.dim; font-size: 13px; } }
+        VerticalLayout { alignment: center; Btn { icon: Icons.folder; tip: @tr("Abrir carpeta"); clicked => { Act.act("inst.folder", Ed.id, ""); } } }
+        VerticalLayout { alignment: center; Btn { text: Ed.running ? @tr("Detener") : @tr("Jugar"); kind: Ed.running ? "normal" : "action"; icon: Ed.running ? Icons.stop : Icons.play; clicked => { Act.act(Ed.running ? "stop" : "play", Ed.id, ""); } } }
+    }
+    Rectangle {
+        height: 40px; vertical-stretch: 0;
+        Rectangle { y: parent.height - 2px; height: 2px; background: Th.line; }
+        HorizontalLayout {
+            alignment: start;
+            Tab { text: @tr("Contenido"); on: Ed.tab == "content"; badge: Ed.errors; clicked => { Ed.tab = "content"; Act.act("items", "", ""); } }
+            Tab { text: @tr("Mundos"); on: Ed.tab == "worlds"; clicked => { Ed.tab = "worlds"; Act.act("worlds", "", ""); } }
+            Tab { text: @tr("Rendimiento"); on: Ed.tab == "perf"; clicked => { Ed.tab = "perf"; Act.act("perf", "", ""); } }
+            Tab { text: @tr("Ventana"); on: Ed.tab == "window"; clicked => { Ed.tab = "window"; } }
+            Tab { text: @tr("Aspecto"); on: Ed.tab == "look"; clicked => { Ed.tab = "look"; } }
+            Tab { text: @tr("Registros"); on: Ed.tab == "logs"; clicked => { Ed.tab = "logs"; Act.act("log", "", ""); } }
+            Tab { text: @tr("Versión"); on: Ed.tab == "version"; clicked => { Ed.tab = "version"; Act.act("ver.open", "", ""); } }
+        }
+    }
+    if Ed.tab == "content" : ContentTab { vertical-stretch: 1; }
+    if Ed.tab == "worlds" : WorldsTab { vertical-stretch: 1; }
+    if Ed.tab == "perf" : PerfTab { vertical-stretch: 1; }
+    if Ed.tab == "window" : WindowTab { vertical-stretch: 1; }
+    if Ed.tab == "look" : LookTab { vertical-stretch: 1; }
+    if Ed.tab == "logs" : LogTab { vertical-stretch: 1; }
+    if Ed.tab == "version" : VersionTab { vertical-stretch: 1; }
+}

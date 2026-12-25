@@ -22,6 +22,7 @@ pub mod progress;
 pub mod servers;
 pub mod shots;
 pub mod skin;
+pub mod storage;
 pub mod theme;
 pub mod watch;
 pub mod worlds;

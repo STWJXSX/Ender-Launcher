@@ -109,7 +109,9 @@ fn ico(list: &[&Img]) -> Vec<u8> {
 fn main() {
     match std::env::args().nth(1).as_deref() {
         Some("art") => art(),
-        Some("i18n") => i18n::run(),
+        Some("i18n") => {
+            i18n::run(false);
+        }
         _ => {
             eprintln!("uso: cargo xtask art | i18n");
             std::process::exit(2);
