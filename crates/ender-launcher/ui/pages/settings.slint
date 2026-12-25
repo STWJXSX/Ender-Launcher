@@ -92,11 +92,15 @@ component Look inherits VerticalLayout {
             VerticalLayout {
                 padding: 14px; spacing: 10px;
                 Field { text <=> Cfg.ed-name; label: @tr("Nombre del tema"); placeholder: @tr("Nombre del tema"); }
-                for r in [0, 4, 8] : HorizontalLayout {
-                    spacing: 10px;
+                // Posición explícita: en un layout, lo invisible también ocupa hueco.
+                grid := Rectangle {
+                    property <length> step: (self.width + 10px) / 4;
+                    height: 194px;
                     for t[i] in Cfg.tokens : VerticalLayout {
-                        visible: i >= r && i < r + 4;
-                        width: self.visible ? (root.width - 60px) / 4 : 0px;
+                        x: mod(i, 4) * grid.step;
+                        y: floor(i / 4) * 68px;
+                        width: grid.step - 10px;
+                        height: 58px;
                         spacing: 4px;
                         B { text: t.label; color: t.low ? Th.warn : Th.dim; font-size: 13px; }
                         HorizontalLayout { spacing: 6px; Rectangle { width: 36px; background: Th.line; Rectangle { x: 2px; y: 2px; width: 32px; height: 32px; background: t.value; } } Field { min-width: 60px; label: t.label; mono: true; text: t.hex; edited(v) => { Act.act("theme.token", t.id, v); } } }
