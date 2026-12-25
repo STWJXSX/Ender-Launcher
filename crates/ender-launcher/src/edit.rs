@@ -70,7 +70,12 @@ pub fn item_icon(url: &str) -> Src {
 pub fn world_model(u: &Rc<Ui>) -> Rc<Lazy<worlds::World, g::World>> {
     Lazy::new(u, |w: &worlds::World, img| {
         let last = if w.last_played == 0 { String::new() } else { format!(" · {}", fsx::ago(w.last_played)) };
-        g::World { dir: s(&w.dir), name: s(&w.name), line: s(format!("{} · {}{last}", mode_name(&w.mode), w.version)), icon: img(&w.icon.clone().map_or_else(|| Src::Block("grass".into()), |p| Src::File(p, 64))) }
+        g::World {
+            dir: s(&w.dir),
+            name: s(&w.name),
+            line: s(format!("{} · {}{last}", mode_name(&w.mode), w.version)),
+            icon: img(&w.icon.clone().map_or_else(|| Src::Block("grass".into()), |p| Src::File(p, 64))),
+        }
     })
 }
 fn level(l: Level) -> i32 {
@@ -81,13 +86,25 @@ fn level(l: Level) -> i32 {
     }
 }
 fn env_text(i: &Instance) -> String {
-    i.overrides.env.iter().map(|(k, v)| if v.contains(' ') { format!("\"{k}={v}\"") } else { format!("{k}={v}") }).collect::<Vec<_>>().join(" ")
+    i.overrides
+        .env
+        .iter()
+        .map(|(k, v)| if v.contains(' ') { format!("\"{k}={v}\"") } else { format!("{k}={v}") })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 /// Aviso útil sobre la memoria elegida: (nivel, texto).
 pub fn memory_note(mb: u32, mods: usize) -> (i32, String) {
     let total = config::total_ram_mb();
     if total > 0 && mb > total * 3 / 4 {
-        (2, t!("Es casi toda la memoria del equipo ({} GB). El sistema puede quedarse sin ella.", "That's almost all of this computer's memory ({} GB). The system may run out.", total.div_ceil(1024)))
+        (
+            2,
+            t!(
+                "Es casi toda la memoria del equipo ({} GB). El sistema puede quedarse sin ella.",
+                "That's almost all of this computer's memory ({} GB). The system may run out.",
+                total.div_ceil(1024)
+            ),
+        )
     } else if mb > 12288 {
         (2, t!("Más de 12 GB suele dar más tirones, no menos.", "More than 12 GB usually causes more stutter, not less."))
     } else if mods > 100 && mb < 6144 {
@@ -196,7 +213,13 @@ impl Ui {
         let mut p = vec![choice("", t!("El que esté en uso ({})", "Whichever is in use ({})", acc.active), "")];
         p.extend(acc.profiles.iter().map(|p| choice(&p.name, &p.name, "")));
         e.set_profiles(list(p));
-        e.set_pack(s(i.pack.as_ref().filter(|p| !p.project.is_empty()).map_or(String::new(), |p| t!("Versión {}. Al actualizar se conservan tus mundos, tus opciones y los mods que añadiste.", "Version {}. Updating keeps your worlds, options and the mods you added.", p.version_name))));
+        e.set_pack(s(i.pack.as_ref().filter(|p| !p.project.is_empty()).map_or(String::new(), |p| {
+            t!(
+                "Versión {}. Al actualizar se conservan tus mundos, tus opciones y los mods que añadiste.",
+                "Version {}. Updating keeps your worlds, options and the mods you added.",
+                p.version_name
+            )
+        })));
         let mem = launch::effective_memory(&self.ctx, &i);
         e.set_memory(mem as i32);
         e.set_memory_max(config::total_ram_mb().max(4096) as i32);
@@ -275,7 +298,10 @@ impl Ui {
             "scene" => i.look.scene = v.into(),
             "accent" => {
                 if !v.is_empty() && ender_core::theme::parse_hex(v).is_none() {
-                    return Err(Error::user(t!("«{}» no es un color.", "“{}” isn't a color.", v), t!("Escríbelo como #e6e3a4.", "Write it like #e6e3a4.")));
+                    return Err(Error::user(
+                        t!("«{}» no es un color.", "“{}” isn't a color.", v),
+                        t!("Escríbelo como #e6e3a4.", "Write it like #e6e3a4."),
+                    ));
                 }
                 i.look.accent = v.into();
             }
@@ -288,7 +314,14 @@ impl Ui {
                 let p: Vec<u32> = v.split('x').map(|n| n.trim().parse().unwrap_or(0)).collect();
                 o.window = (p.len() == 3).then(|| instance::Window { width: p[0], height: p[1], fullscreen: p[2] == 1 });
             }
-            "env" => o.env = launch::split_args(v).iter().filter_map(|p| p.split_once('=')).filter(|p| !p.0.is_empty()).map(|(a, b)| (a.into(), b.into())).collect(),
+            "env" => {
+                o.env = launch::split_args(v)
+                    .iter()
+                    .filter_map(|p| p.split_once('='))
+                    .filter(|p| !p.0.is_empty())
+                    .map(|(a, b)| (a.into(), b.into()))
+                    .collect()
+            }
             "wrapper" => o.wrapper = v.into(),
             "pre_launch" => o.pre_launch = v.into(),
             "post_exit" => o.post_exit = v.into(),
@@ -316,7 +349,11 @@ impl Ui {
                 .disk(move |ctx| {
                     let rows = content::rows(ctx, &j, kind, &j.game_dir(ctx).join(kind.dir()));
                     let (p, n) = diagnose(ctx, &j);
-                    let own: Vec<(String, bool)> = if client { modules::own(ctx).into_iter().map(|f| (f.clone(), modules::own_on(ctx, &j, &f))).collect() } else { vec![] };
+                    let own: Vec<(String, bool)> = if client {
+                        modules::own(ctx).into_iter().map(|f| (f.clone(), modules::own_on(ctx, &j, &f))).collect()
+                    } else {
+                        vec![]
+                    };
                     (rows, p, n, if client { modules::states(ctx, &j) } else { vec![] }, own)
                 })
                 .await;
@@ -333,8 +370,14 @@ impl Ui {
                     })
                     .collect(),
             ));
-            u.edg().set_own_mods(list(own.into_iter().map(|(f, on)| g::Module { id: s(&f), name: s(f), on, ..Default::default() }).collect()));
-            u.edg().set_problems(list(probs.iter().map(|p| g::Problem { level: level(p.level), title: s(&p.title), detail: s(&p.detail), action: s(&p.fix_label) }).collect()));
+            u.edg()
+                .set_own_mods(list(own.into_iter().map(|(f, on)| g::Module { id: s(&f), name: s(f), on, ..Default::default() }).collect()));
+            u.edg().set_problems(list(
+                probs
+                    .iter()
+                    .map(|p| g::Problem { level: level(p.level), title: s(&p.title), detail: s(&p.detail), action: s(&p.fix_label) })
+                    .collect(),
+            ));
             let errors: Vec<String> = probs.iter().filter(|p| p.level == Level::Error).map(|p| p.title.clone()).collect();
             u.edg().set_errors(errors.len() as i32);
             let warnings = probs.iter().filter(|p| p.level == Level::Warning).count();
@@ -353,7 +396,8 @@ impl Ui {
     }
     /// Reconoce por hash los ficheros que no puso el launcher. Una vez por instancia y sesión.
     fn identify(self: &Rc<Self>, i: &Instance) {
-        let unknown = self.ed.borrow().rows.iter().filter(|r| r.item.project.is_empty()).map(|r| r.file.clone()).collect::<Vec<_>>().join("|");
+        let unknown =
+            self.ed.borrow().rows.iter().filter(|r| r.item.project.is_empty()).map(|r| r.file.clone()).collect::<Vec<_>>().join("|");
         if unknown.is_empty() || !self.ed.borrow_mut().identified.insert(format!("{}:{unknown}", i.id)) {
             return;
         }
@@ -385,7 +429,11 @@ impl Ui {
                 Row {
                     level: p.map_or(0, |p| level(p.level)),
                     note: p.map(|p| p.title.clone()).unwrap_or_default(),
-                    update: mine.iter().find(|u| u.file == r.item.file).map(|u| format!("{} → {}", r.item.version, u.version.version_number)).unwrap_or_default(),
+                    update: mine
+                        .iter()
+                        .find(|u| u.file == r.item.file)
+                        .map(|u| format!("{} → {}", r.item.version, u.version.version_number))
+                        .unwrap_or_default(),
                     picked: ed.picked.contains(&r.file),
                     row: r.clone(),
                 }
@@ -449,7 +497,11 @@ impl Ui {
         let rows = self.ed.borrow().rows.clone();
         let name = |f: &String| rows.iter().find(|r| r.file == *f).map_or(f.clone(), |r| r.item.title.clone());
         let extra = if kind == Kind::Mod { content::orphans(&self.ctx, &i, &files) } else { vec![] };
-        let title = if files.len() == 1 { t!("¿Quitar {}?", "Remove {}?", name(&files[0])) } else { t!("¿Quitar {} ficheros?", "Remove {} files?", files.len()) };
+        let title = if files.len() == 1 {
+            t!("¿Quitar {}?", "Remove {}?", name(&files[0]))
+        } else {
+            t!("¿Quitar {} ficheros?", "Remove {} files?", files.len())
+        };
         let lines = if files.len() > 1 { files.iter().map(&name).collect() } else { vec![] };
         let names: Vec<String> = extra.iter().map(&name).collect();
         self.confirm(title, t!("Van a la papelera.", "They go to the trash."), lines, &t!("Quitar", "Remove"), true, move |u| {
@@ -463,18 +515,29 @@ impl Ui {
         });
         if !names.is_empty() {
             self.app().set_dlg_check(true);
-            self.app().set_dlg_check_text(s(t!("Quitar también lo que ya no hace falta: {}", "Also remove what's no longer needed: {}", names.join(", "))));
+            self.app().set_dlg_check_text(s(t!(
+                "Quitar también lo que ya no hace falta: {}",
+                "Also remove what's no longer needed: {}",
+                names.join(", ")
+            )));
         }
     }
     pub fn item_menu(self: &Rc<Self>, file: &str, at: &str) {
         let ed = self.ed.borrow();
         let Some(r) = ed.rows.iter().find(|r| r.file == file).cloned() else { return };
         drop(ed);
-        let mut v = vec![("item.toggle", file, if r.enabled { t!("Desactivar", "Disable") } else { t!("Activar", "Enable") }, "check", false)];
+        let mut v =
+            vec![("item.toggle", file, if r.enabled { t!("Desactivar", "Disable") } else { t!("Activar", "Enable") }, "check", false)];
         if !r.item.project.is_empty() {
             v.push(("item.open", file, t!("Ver en Explorar", "Show in Browse"), "explore", false));
             v.push(("item.versions", file, t!("Elegir versión", "Choose version"), "refresh", false));
-            v.push(("item.lock", file, if r.item.locked { t!("Desbloquear versión", "Unlock version") } else { t!("Bloquear versión", "Lock version") }, "lock", false));
+            v.push((
+                "item.lock",
+                file,
+                if r.item.locked { t!("Desbloquear versión", "Unlock version") } else { t!("Bloquear versión", "Lock version") },
+                "lock",
+                false,
+            ));
         }
         v.push(("item.folder", file, t!("Abrir carpeta", "Open folder"), "folder", false));
         v.push(("item.remove", file, t!("Quitar", "Remove"), "trash", true));
@@ -497,11 +560,18 @@ impl Ui {
     pub fn item_versions(self: &Rc<Self>, file: &str) {
         let (Some(i), Some(r)) = (self.editing(), self.item_row(file)) else { return };
         let loaders: Vec<&'static str> = if self.kind() == Kind::Mod { i.loader.kind.accepts().to_vec() } else { vec![] };
-        self.show_versions(t!("Versiones de {}", "Versions of {}", r.item.title), file.into(), r.item.version_id.clone(), async move |ctx: Ctx| modrinth::versions(&ctx, &r.item.project, &loaders, &i.minecraft).await);
+        self.show_versions(
+            t!("Versiones de {}", "Versions of {}", r.item.title),
+            file.into(),
+            r.item.version_id.clone(),
+            async move |ctx: Ctx| modrinth::versions(&ctx, &r.item.project, &loaders, &i.minecraft).await,
+        );
     }
     pub fn pack_versions(self: &Rc<Self>) {
         let Some(p) = self.editing().and_then(|i| i.pack) else { return };
-        self.show_versions(t!("Versiones del modpack", "Modpack versions"), "pack".into(), p.version.clone(), async move |ctx: Ctx| modrinth::versions(&ctx, &p.project, &[], "").await);
+        self.show_versions(t!("Versiones del modpack", "Modpack versions"), "pack".into(), p.version.clone(), async move |ctx: Ctx| {
+            modrinth::versions(&ctx, &p.project, &[], "").await
+        });
     }
     fn show_versions<F>(self: &Rc<Self>, title: String, of: String, now: String, get: impl FnOnce(Ctx) -> F)
     where
@@ -590,23 +660,30 @@ impl Ui {
                 lines.extend(d.removed.iter().map(|x| format!("− {x}")));
                 lines.extend(d.kept.iter().map(|x| t!("Se conserva {}", "Keeps {}", x)));
                 let (i, v) = (i.clone(), v.clone());
-                u.confirm(t!("Actualizar a {}", "Update to {}", v.version_number), t!("Tus mundos y opciones se conservan.", "Your worlds and options are kept."), lines, &t!("Actualizar", "Update"), false, move |u| {
-                    let id = i.id.clone();
-                    u.task(
-                        &id,
-                        t!("Actualizar {}", "Update {}", i.name),
-                        move |ctx, p| {
-                            let (i, v) = (i.clone(), v.clone());
-                            Box::pin(async move { packs::update(&ctx, &i, &v, &p).await.map(|()| i.id) })
-                        },
-                        |u, id| {
-                            u.home.borrow_mut().updates.remove(&id);
-                            u.refresh();
-                            u.load_tab();
-                            u.toast(0, t!("Modpack actualizado.", "Modpack updated."), "");
-                        },
-                    );
-                });
+                u.confirm(
+                    t!("Actualizar a {}", "Update to {}", v.version_number),
+                    t!("Tus mundos y opciones se conservan.", "Your worlds and options are kept."),
+                    lines,
+                    &t!("Actualizar", "Update"),
+                    false,
+                    move |u| {
+                        let id = i.id.clone();
+                        u.task(
+                            &id,
+                            t!("Actualizar {}", "Update {}", i.name),
+                            move |ctx, p| {
+                                let (i, v) = (i.clone(), v.clone());
+                                Box::pin(async move { packs::update(&ctx, &i, &v, &p).await.map(|()| i.id) })
+                            },
+                            |u, id| {
+                                u.home.borrow_mut().updates.remove(&id);
+                                u.refresh();
+                                u.load_tab();
+                                u.toast(0, t!("Modpack actualizado.", "Modpack updated."), "");
+                            },
+                        );
+                    },
+                );
             },
         );
     }
@@ -645,16 +722,23 @@ impl Ui {
                     }
                     return;
                 }
-                let simple = plan.steps.len() + plan.enable.len() + plan.disable.len() + usize::from(plan.use_managed_java) == 1 && plan.unresolved.is_empty();
+                let simple = plan.steps.len() + plan.enable.len() + plan.disable.len() + usize::from(plan.use_managed_java) == 1
+                    && plan.unresolved.is_empty();
                 let i = i.clone();
                 if simple && !ask {
                     u.apply_plan(i, plan);
                     return;
                 }
                 let size = plan.size();
-                let text = if size > 0 { t!("Descarga: {}. Se aplica todo o nada.", "Download: {}. It's all or nothing.", fsx::human(size)) } else { t!("Se aplica todo o nada.", "It's all or nothing.") };
+                let text = if size > 0 {
+                    t!("Descarga: {}. Se aplica todo o nada.", "Download: {}. It's all or nothing.", fsx::human(size))
+                } else {
+                    t!("Se aplica todo o nada.", "It's all or nothing.")
+                };
                 let (lines, bad) = (plan.lines(), plan.unresolved.clone());
-                u.confirm(t!("Cambios en {}", "Changes to {}", i.name), text, lines, &t!("Aplicar", "Apply"), false, move |u| u.apply_plan(i, plan));
+                u.confirm(t!("Cambios en {}", "Changes to {}", i.name), text, lines, &t!("Aplicar", "Apply"), false, move |u| {
+                    u.apply_plan(i, plan)
+                });
                 u.app().set_dlg_warnings(list(bad.iter().map(s).collect()));
             },
         );
@@ -688,9 +772,21 @@ impl Ui {
     pub fn update_all(self: &Rc<Self>) {
         let Some(i) = self.editing() else { return };
         let kind = self.kind();
-        let ups: Vec<Update> = self.home.borrow().updates.get(&i.id).cloned().unwrap_or_default().into_iter().filter(|x| x.kind == kind && self.item_row_base(&x.file).is_some_and(|r| !r.item.locked)).collect();
+        let ups: Vec<Update> = self
+            .home
+            .borrow()
+            .updates
+            .get(&i.id)
+            .cloned()
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|x| x.kind == kind && self.item_row_base(&x.file).is_some_and(|r| !r.item.locked))
+            .collect();
         if kind == Kind::Mod {
-            let goals = ups.into_iter().filter_map(|x| self.item_row_base(&x.file).map(|r| Goal::Switch { file: r.file, version: Some(x.version.id) })).collect();
+            let goals = ups
+                .into_iter()
+                .filter_map(|x| self.item_row_base(&x.file).map(|r| Goal::Switch { file: r.file, version: Some(x.version.id) }))
+                .collect();
             self.plan(goals, true);
         } else {
             for x in ups {
@@ -707,7 +803,11 @@ impl Ui {
         let (Some(i), Some(r)) = (self.editing(), self.item_row(file)) else { return };
         let up = self.home.borrow().updates.get(&i.id).and_then(|v| v.iter().find(|x| x.file == r.item.file).cloned());
         let Some(x) = up else { return };
-        if self.kind() == Kind::Mod { self.plan(vec![Goal::Switch { file: file.into(), version: Some(x.version.id) }], false) } else { self.replace_simple(file.into(), x.version) }
+        if self.kind() == Kind::Mod {
+            self.plan(vec![Goal::Switch { file: file.into(), version: Some(x.version.id) }], false)
+        } else {
+            self.replace_simple(file.into(), x.version)
+        }
     }
     pub fn check_updates(self: &Rc<Self>) {
         let Some(i) = self.editing() else { return };
@@ -728,14 +828,21 @@ impl Ui {
     pub fn undo_mods(self: &Rc<Self>) {
         let Some(i) = self.editing() else { return };
         let Some(from) = content::last_snapshot(&self.ctx, &i) else { return };
-        self.confirm(t!("¿Volver al estado anterior?", "Go back to the previous state?"), t!("La carpeta de mods quedará como antes del último cambio.", "The mods folder will be as it was before the last change."), vec![], &t!("Deshacer", "Undo"), false, move |u| {
-            let r = content::restore(&u.ctx, &i, &from);
-            if u.ok(r).is_some() {
-                u.home.borrow_mut().updates.remove(&i.id);
-                u.toast(0, t!("Mods restaurados.", "Mods restored."), "");
-            }
-            u.after_mods();
-        });
+        self.confirm(
+            t!("¿Volver al estado anterior?", "Go back to the previous state?"),
+            t!("La carpeta de mods quedará como antes del último cambio.", "The mods folder will be as it was before the last change."),
+            vec![],
+            &t!("Deshacer", "Undo"),
+            false,
+            move |u| {
+                let r = content::restore(&u.ctx, &i, &from);
+                if u.ok(r).is_some() {
+                    u.home.borrow_mut().updates.remove(&i.id);
+                    u.toast(0, t!("Mods restaurados.", "Mods restored."), "");
+                }
+                u.after_mods();
+            },
+        );
     }
     pub fn add_files(self: &Rc<Self>, files: Vec<std::path::PathBuf>) {
         let Some(i) = self.editing() else { return };
@@ -744,7 +851,11 @@ impl Ui {
             let j = i.clone();
             let r = u.disk(move |ctx| content::import_files(ctx, &j, &files)).await;
             if let Some(n) = u.ok(r) {
-                u.toast(0, if n == 1 { t!("1 fichero añadido.", "1 file added.") } else { t!("{} ficheros añadidos.", "{} files added.", n) }, "");
+                u.toast(
+                    0,
+                    if n == 1 { t!("1 fichero añadido.", "1 file added.") } else { t!("{} ficheros añadidos.", "{} files added.", n) },
+                    "",
+                );
             }
             u.after_mods();
         });
@@ -758,7 +869,11 @@ impl Ui {
         let Some(i) = self.editing() else { return };
         self.task(
             &format!("module:{}:{}", i.id, ids.join(",")),
-            if on { t!("Activar módulos en {}", "Enable modules in {}", i.name) } else { t!("Apagar módulos en {}", "Turn off modules in {}", i.name) },
+            if on {
+                t!("Activar módulos en {}", "Enable modules in {}", i.name)
+            } else {
+                t!("Apagar módulos en {}", "Turn off modules in {}", i.name)
+            },
             move |ctx, p| {
                 let (i, ids) = (i.clone(), ids.clone());
                 Box::pin(async move {
@@ -845,15 +960,27 @@ impl Ui {
             let w2 = world.clone();
             let (w, b, quick, packs) = u
                 .disk(move |ctx| {
-                    let packs = if w2.is_empty() { vec![] } else { content::dir_for(ctx, &j, Kind::DataPack, &w2).map(|d| content::rows(ctx, &j, Kind::DataPack, &d)).unwrap_or_default() };
+                    let packs = if w2.is_empty() {
+                        vec![]
+                    } else {
+                        content::dir_for(ctx, &j, Kind::DataPack, &w2)
+                            .map(|d| content::rows(ctx, &j, Kind::DataPack, &d))
+                            .unwrap_or_default()
+                    };
                     (worlds::list(ctx, &j), worlds::backups(ctx, &j), launch::supports_quick_world(ctx, &j), packs)
                 })
                 .await;
             let e = u.edg();
             e.set_quick(quick);
             e.set_pack_world(s(w.iter().find(|x| x.dir == world).map(|x| x.name.as_str()).unwrap_or_default()));
-            e.set_datapacks(list(packs.iter().map(|r| g::Item { file: s(&r.file), title: s(&r.item.title), ..Default::default() }).collect()));
-            e.set_backups(list(b.iter().map(|b| g::Backup { file: s(&b.file), world: s(&b.world), line: s(format!("{} · {}", b.when, fsx::human(b.size))) }).collect()));
+            e.set_datapacks(list(
+                packs.iter().map(|r| g::Item { file: s(&r.file), title: s(&r.item.title), ..Default::default() }).collect(),
+            ));
+            e.set_backups(list(
+                b.iter()
+                    .map(|b| g::Backup { file: s(&b.file), world: s(&b.world), line: s(format!("{} · {}", b.when, fsx::human(b.size))) })
+                    .collect(),
+            ));
             u.m().worlds.set(w);
         });
     }
@@ -872,7 +999,13 @@ impl Ui {
         let m = self.edg().get_worlds();
         (0..m.row_count()).filter_map(|n| m.row_data(n)).find(|w| w.dir == dir).map_or_else(|| dir.to_string(), |w| w.name.to_string())
     }
-    fn world_task(self: &Rc<Self>, key: String, title: String, f: impl Fn(&Ctx, &Instance) -> Result<()> + Send + Sync + 'static, ok: String) {
+    fn world_task(
+        self: &Rc<Self>,
+        key: String,
+        title: String,
+        f: impl Fn(&Ctx, &Instance) -> Result<()> + Send + Sync + 'static,
+        ok: String,
+    ) {
         let Some(i) = self.editing() else { return };
         let f = Arc::new(f);
         self.task(
@@ -892,55 +1025,104 @@ impl Ui {
     fn world_closed(self: &Rc<Self>) -> bool {
         let run = self.editing().is_some_and(|i| watch::running(&self.ctx, &i.id).is_some());
         if run {
-            self.toast(2, t!("El juego está abierto.", "The game is running."), t!("Ciérralo para tocar sus mundos sin estropearlos.", "Close it so its worlds aren't damaged."));
+            self.toast(
+                2,
+                t!("El juego está abierto.", "The game is running."),
+                t!("Ciérralo para tocar sus mundos sin estropearlos.", "Close it so its worlds aren't damaged."),
+            );
         }
         !run
     }
     pub fn world_backup(self: &Rc<Self>, w: &str) {
         if self.world_closed() {
             let (n, w) = (self.world_name(w), w.to_string());
-            self.world_task(format!("backup:{w}"), t!("Copia de {}", "Back up {}", n), move |c, i| worlds::backup(c, i, &w).map(|_| ()), t!("Copia guardada.", "Backup saved."));
+            self.world_task(
+                format!("backup:{w}"),
+                t!("Copia de {}", "Back up {}", n),
+                move |c, i| worlds::backup(c, i, &w).map(|_| ()),
+                t!("Copia guardada.", "Backup saved."),
+            );
         }
     }
     pub fn world_export(self: &Rc<Self>, w: &str) {
         let (n, w) = (self.world_name(w), w.to_string());
         self.pick(Pick::Save(format!("{}.zip", fsx::safe_name(&n))), &["zip"], move |u, f| {
             let to = f[0].with_extension("zip");
-            u.world_task(format!("wexport:{w}"), t!("Exportar {}", "Export {}", n), move |c, i| worlds::export(c, i, &w, &to), t!("Mundo exportado.", "World exported."));
+            u.world_task(
+                format!("wexport:{w}"),
+                t!("Exportar {}", "Export {}", n),
+                move |c, i| worlds::export(c, i, &w, &to),
+                t!("Mundo exportado.", "World exported."),
+            );
         });
     }
     pub fn world_import(self: &Rc<Self>) {
         self.pick(Pick::File, &["zip"], |u, f| {
             let f = f[0].clone();
-            u.world_task(format!("wimport:{}", f.display()), t!("Importar mundo", "Import world"), move |c, i| worlds::import(c, i, &f, false), t!("Mundo importado.", "World imported."));
+            u.world_task(
+                format!("wimport:{}", f.display()),
+                t!("Importar mundo", "Import world"),
+                move |c, i| worlds::import(c, i, &f, false),
+                t!("Mundo importado.", "World imported."),
+            );
         });
     }
     pub fn world_delete(self: &Rc<Self>, w: &str) {
         let (Some(i), true) = (self.editing(), self.world_closed()) else { return };
         let w = w.to_string();
-        self.confirm(t!("¿Borrar {}?", "Delete {}?", self.world_name(&w)), t!("Irá a la papelera.", "It goes to the trash."), vec![], &t!("Borrar", "Delete"), true, move |u| {
-            let r = worlds::delete(&u.ctx, &i, &w);
-            u.ok(r);
-            u.load_worlds();
-        });
+        self.confirm(
+            t!("¿Borrar {}?", "Delete {}?", self.world_name(&w)),
+            t!("Irá a la papelera.", "It goes to the trash."),
+            vec![],
+            &t!("Borrar", "Delete"),
+            true,
+            move |u| {
+                let r = worlds::delete(&u.ctx, &i, &w);
+                u.ok(r);
+                u.load_worlds();
+            },
+        );
     }
     pub fn backup_restore(self: &Rc<Self>, file: &str, world: &str) {
         if !self.world_closed() {
             return;
         }
         let file = file.to_string();
-        self.confirm(t!("¿Restaurar esta copia?", "Restore this backup?"), t!("Sustituye el estado actual de {}. Antes se guarda otra copia.", "It replaces the current state of {}. Another backup is made first.", world), vec![], &t!("Restaurar", "Restore"), true, move |u| {
-            u.world_task(format!("restore:{file}"), t!("Restaurar copia", "Restore backup"), move |c, i| worlds::restore(c, i, &file), t!("Mundo restaurado.", "World restored."));
-        });
+        self.confirm(
+            t!("¿Restaurar esta copia?", "Restore this backup?"),
+            t!(
+                "Sustituye el estado actual de {}. Antes se guarda otra copia.",
+                "It replaces the current state of {}. Another backup is made first.",
+                world
+            ),
+            vec![],
+            &t!("Restaurar", "Restore"),
+            true,
+            move |u| {
+                u.world_task(
+                    format!("restore:{file}"),
+                    t!("Restaurar copia", "Restore backup"),
+                    move |c, i| worlds::restore(c, i, &file),
+                    t!("Mundo restaurado.", "World restored."),
+                );
+            },
+        );
     }
     pub fn backup_delete(self: &Rc<Self>, file: &str) {
         let Some(i) = self.editing() else { return };
         let file = file.to_string();
-        self.confirm(t!("¿Borrar esta copia?", "Delete this backup?"), t!("Irá a la papelera.", "It goes to the trash."), vec![], &t!("Borrar", "Delete"), true, move |u| {
-            let r = fsx::safe_join(&i.dir(&u.ctx).join("backups"), &file).and_then(|p| fsx::trash(&p));
-            u.ok(r);
-            u.load_worlds();
-        });
+        self.confirm(
+            t!("¿Borrar esta copia?", "Delete this backup?"),
+            t!("Irá a la papelera.", "It goes to the trash."),
+            vec![],
+            &t!("Borrar", "Delete"),
+            true,
+            move |u| {
+                let r = fsx::safe_join(&i.dir(&u.ctx).join("backups"), &file).and_then(|p| fsx::trash(&p));
+                u.ok(r);
+                u.load_worlds();
+            },
+        );
     }
     pub fn world_packs(self: &Rc<Self>, w: &str) {
         self.ed.borrow_mut().world = w.into();
@@ -949,7 +1131,8 @@ impl Ui {
     pub fn datapack_remove(self: &Rc<Self>, file: &str) {
         let Some(i) = self.editing() else { return };
         let w = self.ed.borrow().world.clone();
-        let r = content::dir_for(&self.ctx, &i, Kind::DataPack, &w).and_then(|d| content::remove(&self.ctx, &i, Kind::DataPack, &d, &[file.to_string()]));
+        let r = content::dir_for(&self.ctx, &i, Kind::DataPack, &w)
+            .and_then(|d| content::remove(&self.ctx, &i, Kind::DataPack, &d, &[file.to_string()]));
         self.ok(r);
         self.load_worlds();
     }
@@ -967,7 +1150,11 @@ impl Ui {
             let need = u.disk(move |ctx| content::env(ctx, &i).java).await;
             let e = u.edg();
             e.set_javas(list(v));
-            e.set_java_note(s(t!("Automático usa el Java que pide esta versión. Ahora: Java {}.", "Automatic uses the Java this version needs. Right now: Java {}.", need)));
+            e.set_java_note(s(t!(
+                "Automático usa el Java que pide esta versión. Ahora: Java {}.",
+                "Automatic uses the Java this version needs. Right now: Java {}.",
+                need
+            )));
         });
     }
 
@@ -983,7 +1170,11 @@ impl Ui {
                 .disk(move |ctx| {
                     let reports = crash::reports(ctx, &j);
                     let file = crash::log_file(ctx, &j);
-                    let text = if src == "live" || !reports.contains(&src) { tail(&file, 2 << 20) } else { crash::read_report(ctx, &j, &src).unwrap_or_default() };
+                    let text = if src == "live" || !reports.contains(&src) {
+                        tail(&file, 2 << 20)
+                    } else {
+                        crash::read_report(ctx, &j, &src).unwrap_or_default()
+                    };
                     let mut l = crash::lines(&text);
                     let extra = l.len().saturating_sub(5000);
                     l.drain(..extra);
@@ -1032,7 +1223,12 @@ impl Ui {
         let e = self.edg();
         let (q, min) = (e.get_log_query().to_lowercase(), e.get_log_level());
         let ed = self.ed.borrow();
-        let v = ed.lines.iter().filter(|l| i32::from(l.level) >= min && (q.is_empty() || l.text.to_lowercase().contains(&q))).map(|l| g::Line { level: i32::from(l.level), text: s(&l.text) }).collect();
+        let v = ed
+            .lines
+            .iter()
+            .filter(|l| i32::from(l.level) >= min && (q.is_empty() || l.text.to_lowercase().contains(&q)))
+            .map(|l| g::Line { level: i32::from(l.level), text: s(&l.text) })
+            .collect();
         e.set_log(list(v));
     }
     pub fn log_text(&self) -> String {
@@ -1124,23 +1320,25 @@ impl Ui {
         let u = self.clone();
         self.go(async move {
             let (ctx, j, m) = (u.ctx.clone(), i.clone(), mc.clone());
-            let r = u.bg(async move { if j.loader.kind == LoaderKind::Vanilla { Ok(vec![]) } else { simulate::simulate(&ctx, &j, &m, kind).await } }).await;
+            let r =
+                u.bg(async move {
+                    if j.loader.kind == LoaderKind::Vanilla { Ok(vec![]) } else { simulate::simulate(&ctx, &j, &m, kind).await }
+                })
+                .await;
             let e = u.edg();
             e.set_sim_busy(false);
             let Some(v) = u.ok(r) else { return };
             e.set_sim_text(s(sim_text(&v, &mc, kind)));
             e.set_sim(list(
                 v.iter()
-                    .map(|o| {
-                        g::Sim {
-                            title: s(&o.title),
-                            note: s(&o.note),
-                            level: match o.verdict {
-                                Verdict::Missing => 1,
-                                Verdict::Doubt => 2,
-                                Verdict::Ready => 0,
-                            },
-                        }
+                    .map(|o| g::Sim {
+                        title: s(&o.title),
+                        note: s(&o.note),
+                        level: match o.verdict {
+                            Verdict::Missing => 1,
+                            Verdict::Doubt => 2,
+                            Verdict::Ready => 0,
+                        },
                     })
                     .collect(),
             ));
@@ -1153,32 +1351,43 @@ impl Ui {
         let (mc, kind, lv) = (e.get_to_mc().to_string(), LoaderKind::parse(&e.get_to_loader()), e.get_to_lv().to_string());
         let lv = if kind == LoaderKind::Vanilla { String::new() } else { lv };
         let to = format!("Minecraft {mc} · {} {lv}", kind.label());
-        self.confirm(t!("¿Cambiar {}?", "Change {}?", i.name), t!("Pasará a {}. Los mods sin versión se desactivan. Haz una copia de tus mundos si vas a una versión anterior.", "It moves to {}. Mods without a version get disabled. Back up your worlds if you're going to an older version.", to.trim()), vec![], &t!("Cambiar", "Change"), false, move |u| {
-            let id = i.id.clone();
-            u.task(
-                &id,
-                t!("Cambiar {} a {}", "Change {} to {}", i.name, mc),
-                move |ctx, p| {
-                    let (id, mc, lv) = (i.id.clone(), mc.clone(), lv.clone());
-                    Box::pin(async move {
-                        simulate::migrate(&ctx, &id, &mc, kind, &lv, &p).await?;
-                        launch::install(&ctx, &instance::load(&ctx, &id)?, &p, false).await?;
-                        Ok(id)
-                    })
-                },
-                |u, id| {
-                    u.home.borrow_mut().updates.remove(&id);
-                    let u = u.clone();
-                    let v = u.clone();
-                    u.go(async move {
-                        v.reload().await;
-                        v.version_open();
-                        v.load_items();
-                        v.toast(0, t!("Versión cambiada.", "Version changed."), "");
-                    });
-                },
-            );
-        });
+        self.confirm(
+            t!("¿Cambiar {}?", "Change {}?", i.name),
+            t!(
+                "Pasará a {}. Los mods sin versión se desactivan. Haz una copia de tus mundos si vas a una versión anterior.",
+                "It moves to {}. Mods without a version get disabled. Back up your worlds if you're going to an older version.",
+                to.trim()
+            ),
+            vec![],
+            &t!("Cambiar", "Change"),
+            false,
+            move |u| {
+                let id = i.id.clone();
+                u.task(
+                    &id,
+                    t!("Cambiar {} a {}", "Change {} to {}", i.name, mc),
+                    move |ctx, p| {
+                        let (id, mc, lv) = (i.id.clone(), mc.clone(), lv.clone());
+                        Box::pin(async move {
+                            simulate::migrate(&ctx, &id, &mc, kind, &lv, &p).await?;
+                            launch::install(&ctx, &instance::load(&ctx, &id)?, &p, false).await?;
+                            Ok(id)
+                        })
+                    },
+                    |u, id| {
+                        u.home.borrow_mut().updates.remove(&id);
+                        let u = u.clone();
+                        let v = u.clone();
+                        u.go(async move {
+                            v.reload().await;
+                            v.version_open();
+                            v.load_items();
+                            v.toast(0, t!("Versión cambiada.", "Version changed."), "");
+                        });
+                    },
+                );
+            },
+        );
     }
     pub fn icon_file(self: &Rc<Self>) {
         let Some(i) = self.editing() else { return };
@@ -1199,7 +1408,8 @@ impl Ui {
             let j = id.clone();
             let r = u.disk(move |ctx| shots::use_as_scene(ctx, &j, &f)).await;
             if u.ok(r).is_some() {
-                let p = if id.is_empty() { u.ctx.paths.data.join("scene.jpg") } else { u.ctx.paths.instances().join(&id).join("scene.jpg") };
+                let p =
+                    if id.is_empty() { u.ctx.paths.data.join("scene.jpg") } else { u.ctx.paths.instances().join(&id).join("scene.jpg") };
                 u.imgs.borrow_mut().forget(&p);
                 u.push_cfg();
                 u.reload().await;
@@ -1215,13 +1425,32 @@ fn sim_text(v: &[Outcome], mc: &str, kind: LoaderKind) -> String {
     } else if kind == LoaderKind::Vanilla {
         t!("Vanilla no carga mods: los {} quedarán desactivados.", "Vanilla doesn't load mods: all {} will be disabled.", v.len())
     } else {
-        t!("{} de {} tienen versión para {} con {}. Sin versión: {}. Dudosos: {}.", "{} of {} have a version for {} with {}. Without one: {}. Unsure: {}.", n(Verdict::Ready), v.len(), mc, kind.label(), n(Verdict::Missing), n(Verdict::Doubt))
+        t!(
+            "{} de {} tienen versión para {} con {}. Sin versión: {}. Dudosos: {}.",
+            "{} of {} have a version for {} with {}. Without one: {}. Unsure: {}.",
+            n(Verdict::Ready),
+            v.len(),
+            mc,
+            kind.label(),
+            n(Verdict::Missing),
+            n(Verdict::Doubt)
+        )
     }
 }
 pub fn version_row(v: &Version, have: bool) -> g::Ver {
     let date = v.date_published.get(..10).unwrap_or_default();
-    let games = if v.game_versions.len() > 3 { format!("{} – {}", v.game_versions[0], v.game_versions[v.game_versions.len() - 1]) } else { v.game_versions.join(", ") };
-    g::Ver { id: s(&v.id), name: s(&v.version_number), line: s([date, &games, &v.loaders.join(", ")].iter().filter(|x| !x.is_empty()).copied().collect::<Vec<_>>().join(" · ")), pre: v.is_pre(), have }
+    let games = if v.game_versions.len() > 3 {
+        format!("{} – {}", v.game_versions[0], v.game_versions[v.game_versions.len() - 1])
+    } else {
+        v.game_versions.join(", ")
+    };
+    g::Ver {
+        id: s(&v.id),
+        name: s(&v.version_number),
+        line: s([date, &games, &v.loaders.join(", ")].iter().filter(|x| !x.is_empty()).copied().collect::<Vec<_>>().join(" · ")),
+        pre: v.is_pre(),
+        have,
+    }
 }
 fn tail(p: &std::path::Path, max: u64) -> String {
     use std::io::{Read, Seek, SeekFrom};

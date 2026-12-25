@@ -38,10 +38,23 @@ pub enum Fix {
     None,
     /// Buscar otra versión de este fichero que sirva aquí.
     Replace(String),
-    Install { id: String, wanted_by: String },
-    ChangeDep { file: String, id: String, wanted_by: String },
-    Separate { a: String, b: String },
-    KeepNewest { keep: String, drop: Vec<String> },
+    Install {
+        id: String,
+        wanted_by: String,
+    },
+    ChangeDep {
+        file: String,
+        id: String,
+        wanted_by: String,
+    },
+    Separate {
+        a: String,
+        b: String,
+    },
+    KeepNewest {
+        keep: String,
+        drop: Vec<String>,
+    },
     Enable(String),
     Disable(String),
     UseManagedJava,
@@ -129,7 +142,11 @@ pub fn diagnose(entries: &[Entry], env: &Env) -> Vec<Problem> {
                 level: Level::Warning,
                 file: String::new(),
                 title: t!("Vanilla no carga mods.", "Vanilla doesn't load mods."),
-                detail: t!("Hay {} en la carpeta. Elige un loader en la pestaña Versión.", "There are {} in the folder. Pick a loader in the Version tab.", n),
+                detail: t!(
+                    "Hay {} en la carpeta. Elige un loader en la pestaña Versión.",
+                    "There are {} in the folder. Pick a loader in the Version tab.",
+                    n
+                ),
                 fix: Fix::None,
                 fix_label: String::new(),
             });
@@ -223,10 +240,19 @@ pub fn diagnose(entries: &[Entry], env: &Env) -> Vec<Problem> {
                             }
                             let (fix, label) = match off.get(d.id.as_str()) {
                                 Some(f) => (Fix::Enable(f.to_string()), t!("Activar {}", "Enable {}", nice)),
-                                None if builtin_label(&d.id).is_some() => (Fix::Replace(file.clone()), t!("Buscar versión para {}", "Find {} version", k.label())),
+                                None if builtin_label(&d.id).is_some() => {
+                                    (Fix::Replace(file.clone()), t!("Buscar versión para {}", "Find {} version", k.label()))
+                                }
                                 None => (Fix::Install { id: d.id.clone(), wanted_by: file.clone() }, t!("Instalar {}", "Install {}", nice)),
                             };
-                            out.push(Problem { level: Level::Error, file, title: t!("Falta {}.", "{} is missing.", nice), detail: t!("{} la necesita para funcionar.", "{} needs it to work.", m.name), fix, fix_label: label });
+                            out.push(Problem {
+                                level: Level::Error,
+                                file,
+                                title: t!("Falta {}.", "{} is missing.", nice),
+                                detail: t!("{} la necesita para funcionar.", "{} needs it to work.", m.name),
+                                fix,
+                                fix_label: label,
+                            });
                         }
                         Some(v) => {
                             if v.iter().any(|(ver, ..)| d.req.check(ver) != Check::No) {
@@ -236,10 +262,24 @@ pub fn diagnose(entries: &[Entry], env: &Env) -> Vec<Problem> {
                             let (fix, label) = match (d.id.as_str(), prov.is_empty()) {
                                 ("java", _) => (Fix::UseManagedJava, t!("Usar el Java correcto", "Use the right Java")),
                                 (_, true) => (Fix::Replace(file.clone()), t!("Cambiar a la compatible", "Switch to a compatible one")),
-                                _ => (Fix::ChangeDep { file: prov.to_string(), id: d.id.clone(), wanted_by: file.clone() }, t!("Cambiar {}", "Change {}", pname)),
+                                _ => (
+                                    Fix::ChangeDep { file: prov.to_string(), id: d.id.clone(), wanted_by: file.clone() },
+                                    t!("Cambiar {}", "Change {}", pname),
+                                ),
                             };
-                            let title = if d.id == "minecraft" { t!("{} no admite Minecraft {}.", "{} doesn't support Minecraft {}.", m.name, ver) } else { t!("{} necesita otra versión de {}.", "{} needs another version of {}.", m.name, pname) };
-                            out.push(Problem { level: Level::Error, file, title, detail: t!("Pide {} y tienes {}.", "It wants {} and you have {}.", human_req(&d.req.text()), ver), fix, fix_label: label });
+                            let title = if d.id == "minecraft" {
+                                t!("{} no admite Minecraft {}.", "{} doesn't support Minecraft {}.", m.name, ver)
+                            } else {
+                                t!("{} necesita otra versión de {}.", "{} needs another version of {}.", m.name, pname)
+                            };
+                            out.push(Problem {
+                                level: Level::Error,
+                                file,
+                                title,
+                                detail: t!("Pide {} y tienes {}.", "It wants {} and you have {}.", human_req(&d.req.text()), ver),
+                                fix,
+                                fix_label: label,
+                            });
                         }
                     },
                     DepKind::Breaks | DepKind::Conflicts => {
@@ -248,12 +288,27 @@ pub fn diagnose(entries: &[Entry], env: &Env) -> Vec<Problem> {
                                 continue;
                             }
                             let hard = d.kind == DepKind::Breaks;
-                            let fix = if prov.is_empty() { Fix::Replace(file.clone()) } else { Fix::Separate { a: file.clone(), b: prov.to_string() } };
+                            let fix = if prov.is_empty() {
+                                Fix::Replace(file.clone())
+                            } else {
+                                Fix::Separate { a: file.clone(), b: prov.to_string() }
+                            };
                             out.push(Problem {
                                 level: if hard { Level::Error } else { Level::Warning },
                                 file: file.clone(),
-                                title: if hard { t!("{} y {} no funcionan juntos.", "{} and {} don't work together.", m.name, pname) } else { t!("{} desaconseja usar {}.", "{} advises against using {}.", m.name, pname) },
-                                detail: t!("{} es incompatible con {} {} y tienes {}.", "{} is incompatible with {} {} and you have {}.", m.name, pname, human_req(&d.req.text()), ver),
+                                title: if hard {
+                                    t!("{} y {} no funcionan juntos.", "{} and {} don't work together.", m.name, pname)
+                                } else {
+                                    t!("{} desaconseja usar {}.", "{} advises against using {}.", m.name, pname)
+                                },
+                                detail: t!(
+                                    "{} es incompatible con {} {} y tienes {}.",
+                                    "{} is incompatible with {} {} and you have {}.",
+                                    m.name,
+                                    pname,
+                                    human_req(&d.req.text()),
+                                    ver
+                                ),
                                 fix: if hard { fix } else { Fix::None },
                                 fix_label: if hard { t!("Buscar versiones que encajen", "Find versions that fit") } else { String::new() },
                             });
@@ -299,13 +354,23 @@ fn human_req(r: &str) -> String {
 pub(crate) mod tests {
     use super::*;
     use jar::{Dep, ModMeta};
-    use version::Req;
     use std::io::Cursor;
+    use version::Req;
     pub fn fab(file: &str, json: &str) -> Entry {
-        Entry { file: file.into(), enabled: true, info: jar::read_from(Cursor::new(jar::tests::jar(&[("fabric.mod.json", json.as_bytes())])), 0) }
+        Entry {
+            file: file.into(),
+            enabled: true,
+            info: jar::read_from(Cursor::new(jar::tests::jar(&[("fabric.mod.json", json.as_bytes())])), 0),
+        }
     }
     pub fn env() -> Env {
-        Env { minecraft: "1.21.1".into(), loader: LoaderKind::Fabric, loader_version: "0.20.1".into(), java: 21, mixin_extras: String::new() }
+        Env {
+            minecraft: "1.21.1".into(),
+            loader: LoaderKind::Fabric,
+            loader_version: "0.20.1".into(),
+            java: 21,
+            mixin_extras: String::new(),
+        }
     }
     const SODIUM: &str = r#"{"id":"sodium","version":"0.8.15+mc1.21.1","name":"Sodium","depends":{"fabricloader":">=0.16.0","fabric-block-view-api-v2":"*"},"provides":["indium"]}"#;
     fn errors(v: &[Entry]) -> Vec<Problem> {
@@ -321,9 +386,29 @@ pub(crate) mod tests {
     #[test]
     fn fml_accepts_the_sister_version() {
         let dep = |mc: &str| {
-            let m = ModMeta { id: "jei".into(), version: "19".into(), name: "JEI".into(), deps: vec![Dep { id: "minecraft".into(), kind: DepKind::Required, req: Req::Maven("[1.21, 1.21.1)".into()) }], ..Default::default() };
-            let e = Entry { file: "jei.jar".into(), enabled: true, info: JarInfo { metas: vec![(LoaderKind::NeoForge, vec![m])], ..Default::default() } };
-            diagnose(&[e], &Env { minecraft: mc.into(), loader: LoaderKind::NeoForge, loader_version: "21.1.268".into(), java: 21, mixin_extras: String::new() }).len()
+            let m = ModMeta {
+                id: "jei".into(),
+                version: "19".into(),
+                name: "JEI".into(),
+                deps: vec![Dep { id: "minecraft".into(), kind: DepKind::Required, req: Req::Maven("[1.21, 1.21.1)".into()) }],
+                ..Default::default()
+            };
+            let e = Entry {
+                file: "jei.jar".into(),
+                enabled: true,
+                info: JarInfo { metas: vec![(LoaderKind::NeoForge, vec![m])], ..Default::default() },
+            };
+            diagnose(
+                &[e],
+                &Env {
+                    minecraft: mc.into(),
+                    loader: LoaderKind::NeoForge,
+                    loader_version: "21.1.268".into(),
+                    java: 21,
+                    mixin_extras: String::new(),
+                },
+            )
+            .len()
         };
         assert_eq!((dep("1.21.1"), dep("1.21.4")), (0, 1));
     }
@@ -366,7 +451,17 @@ pub(crate) mod tests {
     }
     #[test]
     fn fast_with_200_mods() {
-        let v: Vec<_> = (0..200).map(|n| fab(&format!("m{n}.jar"), &format!(r#"{{"id":"m{n}","version":"1.{n}","depends":{{"m{}":">=1.0","minecraft":">=1.21- <1.21.2-"}}}}"#, (n + 1) % 200))).collect();
+        let v: Vec<_> = (0..200)
+            .map(|n| {
+                fab(
+                    &format!("m{n}.jar"),
+                    &format!(
+                        r#"{{"id":"m{n}","version":"1.{n}","depends":{{"m{}":">=1.0","minecraft":">=1.21- <1.21.2-"}}}}"#,
+                        (n + 1) % 200
+                    ),
+                )
+            })
+            .collect();
         let t = std::time::Instant::now();
         assert!(errors(&v).is_empty());
         assert!(t.elapsed().as_millis() < 500);

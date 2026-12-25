@@ -104,8 +104,19 @@ fn arrive(u: &Rc<Ui>, args: &[String]) {
         x if x.starts_with("ender://launch/") => {
             let id = x.trim_start_matches("ender://launch/").trim_end_matches('/').to_string();
             match u.inst(&id) {
-                Some(i) => u.confirm(t!("¿Abrir {}?", "Start {}?", i.name), t!("Lo pide un enlace de fuera del launcher.", "A link from outside the launcher is asking."), vec![], &t!("Jugar", "Play"), false, move |u| u.play(&id, ender_core::launch::Quick::None, false)),
-                None => u.toast(1, t!("Ese enlace apunta a una instancia que no existe.", "That link points to an instance that doesn't exist."), ""),
+                Some(i) => u.confirm(
+                    t!("¿Abrir {}?", "Start {}?", i.name),
+                    t!("Lo pide un enlace de fuera del launcher.", "A link from outside the launcher is asking."),
+                    vec![],
+                    &t!("Jugar", "Play"),
+                    false,
+                    move |u| u.play(&id, ender_core::launch::Quick::None, false),
+                ),
+                None => u.toast(
+                    1,
+                    t!("Ese enlace apunta a una instancia que no existe.", "That link points to an instance that doesn't exist."),
+                    "",
+                ),
             }
         }
         f if f.ends_with(".mrpack") => u.import_mrpack(f.into()),
@@ -117,8 +128,8 @@ pub fn native_scale(w: &slint::Window) -> f32 {
 }
 /// Cierra y vuelve a abrir, por ejemplo tras mover los datos.
 pub fn restart() {
-    if let Ok(e) = std::env::current_exe() {
-        let _ = std::process::Command::new(std::env::var_os("APPIMAGE").map_or(e, Into::into)).arg("--restarted").spawn();
+    if let Ok(e) = ender_core::paths::exe() {
+        let _ = std::process::Command::new(e).arg("--restarted").spawn();
     }
     let _ = slint::quit_event_loop();
 }
@@ -138,7 +149,13 @@ fn run(args: &[String]) -> Result<(), String> {
         let (a, b) = e.explain();
         format!("{a} {b}")
     })?;
-    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).max_blocking_threads(8).thread_stack_size(1 << 20).enable_all().build().map_err(|e| e.to_string())?;
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .max_blocking_threads(8)
+        .thread_stack_size(1 << 20)
+        .enable_all()
+        .build()
+        .map_err(|e| e.to_string())?;
     let cfg = ctx.settings();
     if cfg.look.scale > 0 && std::env::var_os("SLINT_SCALE_FACTOR").is_none() {
         // SAFETY: aún no se ha creado ningún hilo que lea el entorno a la vez que esto.
@@ -158,7 +175,11 @@ fn run(args: &[String]) -> Result<(), String> {
     let e = u.edg();
     e.set_has_gamemode(cfg!(target_os = "linux") && ender_core::launch::in_path("gamemoderun"));
     e.set_has_mangohud(cfg!(target_os = "linux") && ender_core::launch::in_path("mangohud"));
-    e.set_has_gpu(cfg!(target_os = "linux") && std::fs::read_dir("/sys/class/drm").is_ok_and(|d| d.flatten().filter(|e| e.file_name().to_string_lossy().starts_with("renderD")).count() > 1));
+    e.set_has_gpu(
+        cfg!(target_os = "linux")
+            && std::fs::read_dir("/sys/class/drm")
+                .is_ok_and(|d| d.flatten().filter(|e| e.file_name().to_string_lossy().starts_with("renderD")).count() > 1),
+    );
     u.push_cfg();
     u.push_player();
     u.push_pickers();
@@ -211,7 +232,10 @@ fn run(args: &[String]) -> Result<(), String> {
     });
     // Solo para las capturas de prueba: `ENDER_WINDOW=960x600`.
     #[cfg(debug_assertions)]
-    if let Some((w, h)) = std::env::var("ENDER_WINDOW").ok().and_then(|v| v.split_once('x').and_then(|(w, h)| Some((w.parse::<f32>().ok()?, h.parse::<f32>().ok()?)))) {
+    if let Some((w, h)) = std::env::var("ENDER_WINDOW")
+        .ok()
+        .and_then(|v| v.split_once('x').and_then(|(w, h)| Some((w.parse::<f32>().ok()?, h.parse::<f32>().ok()?))))
+    {
         u.win.window().set_size(slint::LogicalSize::new(w, h));
     }
     u.win.show().map_err(|e| e.to_string())?;
@@ -230,9 +254,19 @@ fn ask_quit(u: &Rc<Ui>) {
         let _ = slint::quit_event_loop();
         return;
     }
-    u.confirm(t!("Hay tareas en marcha", "Tasks are running"), t!("Si sales se cancelan. Las descargas continúan donde estaban la próxima vez.", "Leaving cancels them. Downloads pick up where they were next time."), vec![], &t!("Salir", "Quit"), true, |_| {
-        let _ = slint::quit_event_loop();
-    });
+    u.confirm(
+        t!("Hay tareas en marcha", "Tasks are running"),
+        t!(
+            "Si sales se cancelan. Las descargas continúan donde estaban la próxima vez.",
+            "Leaving cancels them. Downloads pick up where they were next time."
+        ),
+        vec![],
+        &t!("Salir", "Quit"),
+        true,
+        |_| {
+            let _ = slint::quit_event_loop();
+        },
+    );
 }
 /// Registro del launcher en la caché, con una sola copia anterior.
 fn logging(p: &Paths) {
@@ -240,6 +274,10 @@ fn logging(p: &Paths) {
     let _ = std::fs::create_dir_all(&p.cache);
     let _ = std::fs::rename(&f, p.cache.join("launcher.old.log"));
     if let Ok(f) = std::fs::File::create(f) {
-        let _ = tracing_subscriber::fmt().with_ansi(false).with_max_level(tracing::Level::INFO).with_writer(std::sync::Mutex::new(f)).try_init();
+        let _ = tracing_subscriber::fmt()
+            .with_ansi(false)
+            .with_max_level(tracing::Level::INFO)
+            .with_writer(std::sync::Mutex::new(f))
+            .try_init();
     }
 }

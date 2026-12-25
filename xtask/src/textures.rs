@@ -21,7 +21,15 @@ pub fn logo32() -> Img {
     let mut im = Img::new(32, 32);
     let (cx, cy, r) = (17.5f32, 15.5f32, 13.6f32);
     // Estela: bloques que se deshacen hacia la izquierda.
-    for (x, y, w, h, c) in [(0, 13, 1, 1, "39b897"), (1, 19, 2, 2, "1f7d67"), (2, 9, 2, 2, "1f7d67"), (3, 24, 2, 2, "125244"), (1, 5, 1, 1, "39b897"), (5, 28, 1, 1, "39b897"), (0, 22, 1, 1, "125244")] {
+    for (x, y, w, h, c) in [
+        (0, 13, 1, 1, "39b897"),
+        (1, 19, 2, 2, "1f7d67"),
+        (2, 9, 2, 2, "1f7d67"),
+        (3, 24, 2, 2, "125244"),
+        (1, 5, 1, 1, "39b897"),
+        (5, 28, 1, 1, "39b897"),
+        (0, 22, 1, 1, "125244"),
+    ] {
         rect(&mut im, x, y, x + w - 1, y + h - 1, hex(c));
     }
     for y in 0..32 {
@@ -60,7 +68,13 @@ pub fn logo32() -> Img {
     }
     for i in 0..10i32 {
         let w = if i < 5 { 2 * i + 1 } else { 2 * (9 - i) + 1 };
-        let c = if i < 3 { "fbf9d2" } else if i < 7 { "e6e3a4" } else { "b5b074" };
+        let c = if i < 3 {
+            "fbf9d2"
+        } else if i < 7 {
+            "e6e3a4"
+        } else {
+            "b5b074"
+        };
         rect(&mut im, 14, 11 + i, 14 + w - 1, 11 + i, hex(c));
     }
     im
@@ -84,7 +98,16 @@ kbbbbbkzzkccccdk
 ..kbcccccccddk..
 ...kkccccdddk...
 .....kkkkkk.....",
-        &[('k', INK), ('a', "7fe3c6"), ('w', "d6f5ea"), ('b', "39b897"), ('c', "1f7d67"), ('d', "125244"), ('y', "e6e3a4"), ('z', "b5b074")],
+        &[
+            ('k', INK),
+            ('a', "7fe3c6"),
+            ('w', "d6f5ea"),
+            ('b', "39b897"),
+            ('c', "1f7d67"),
+            ('d', "125244"),
+            ('y', "e6e3a4"),
+            ('z', "b5b074"),
+        ],
     )
 }
 
@@ -197,7 +220,9 @@ pub fn blocks() -> Vec<(&'static str, Img)> {
     frame(&mut ob, "3a2f54", "0f0b19");
     v.push(("obsidian", ob));
     let mut cob = Img::from_pixel(16, 16, hex("4e4e57"));
-    for (x, y, w, h) in [(0, 0, 4, 3), (6, 0, 5, 4), (13, 1, 2, 3), (1, 5, 5, 4), (8, 6, 3, 3), (12, 6, 3, 5), (0, 11, 3, 4), (5, 11, 5, 4), (11, 12, 4, 3)] {
+    for (x, y, w, h) in
+        [(0, 0, 4, 3), (6, 0, 5, 4), (13, 1, 2, 3), (1, 5, 5, 4), (8, 6, 3, 3), (12, 6, 3, 5), (0, 11, 3, 4), (5, 11, 5, 4), (11, 12, 4, 3)]
+    {
         rect(&mut cob, x, y, x + w - 1, y + h - 1, hex("85858e"));
         rect(&mut cob, x, y, x + w - 1, y, hex("a4a4ad"));
         rect(&mut cob, x, y + h - 1, x + w - 1, y + h - 1, hex("6b6b74"));
@@ -212,7 +237,12 @@ pub fn blocks() -> Vec<(&'static str, Img)> {
     }
     v.push(("log", log));
     v.push(("bricks", bricks(["c9705a", "a9543f", "8a4030"], "c3b5a6")));
-    for (n, s, c) in [("diamond", 1, ["d2fbf5", "5fd9cf", "2f9c98"]), ("gold", 2, ["fff3a6", "f2c84b", "b98a22"]), ("redstone", 3, ["ff9a8a", "d8301f", "8e1a10"]), ("emerald", 4, ["b6f7c4", "35c25b", "1b7f3a"])] {
+    for (n, s, c) in [
+        ("diamond", 1, ["d2fbf5", "5fd9cf", "2f9c98"]),
+        ("gold", 2, ["fff3a6", "f2c84b", "b98a22"]),
+        ("redstone", 3, ["ff9a8a", "d8301f", "8e1a10"]),
+        ("emerald", 4, ["b6f7c4", "35c25b", "1b7f3a"]),
+    ] {
         let mut o = noise(40, stone);
         gems(&mut o, s, c);
         v.push((n, o));
@@ -246,7 +276,20 @@ pub fn blocks() -> Vec<(&'static str, Img)> {
     v.push(("leaves", noise(17, ["76b048", "467a2c", "35611f", "244615"])));
     let mut tnt = Img::from_pixel(16, 16, hex("c23a2b"));
     for x in 0..16 {
-        rect(&mut tnt, x, 0, x, 15, hex(if x % 4 == 3 { "8e2418" } else if x % 4 == 0 { "e05a48" } else { "c23a2b" }));
+        rect(
+            &mut tnt,
+            x,
+            0,
+            x,
+            15,
+            hex(if x % 4 == 3 {
+                "8e2418"
+            } else if x % 4 == 0 {
+                "e05a48"
+            } else {
+                "c23a2b"
+            }),
+        );
     }
     rect(&mut tnt, 0, 5, 15, 10, hex("ece6d6"));
     rect(&mut tnt, 0, 10, 15, 10, hex("bdb5a2"));
@@ -360,7 +403,13 @@ pub fn skin() -> Img {
     let mut fill = |x: i32, y: i32, w: i32, h: i32, c: [&str; 3]| {
         for yy in y..y + h {
             for xx in x..x + w {
-                let k = if r.chance(0.14) { c[0] } else if r.chance(0.16) { c[2] } else { c[1] };
+                let k = if r.chance(0.14) {
+                    c[0]
+                } else if r.chance(0.16) {
+                    c[2]
+                } else {
+                    c[1]
+                };
                 put(&mut im, xx, yy, hex(k));
             }
         }

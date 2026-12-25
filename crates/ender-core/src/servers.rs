@@ -47,7 +47,10 @@ pub fn list(ctx: &Ctx, i: &Instance) -> Result<Vec<Server>> {
 }
 fn check(name: &str, ip: &str) -> Result<()> {
     if name.trim().is_empty() || ip.trim().is_empty() || ip.contains(|c: char| c.is_whitespace() || c.is_control()) {
-        return Err(Error::user(t!("Faltan datos del servidor.", "The server details are incomplete."), t!("Escribe un nombre y una dirección sin espacios.", "Type a name and an address without spaces.")));
+        return Err(Error::user(
+            t!("Faltan datos del servidor.", "The server details are incomplete."),
+            t!("Escribe un nombre y una dirección sin espacios.", "Type a name and an address without spaces."),
+        ));
     }
     Ok(())
 }
@@ -78,7 +81,10 @@ pub fn remove(ctx: &Ctx, i: &Instance, at: usize) -> Result<()> {
 }
 fn save(ctx: &Ctx, i: &Instance, r: &Root) -> Result<()> {
     if crate::watch::running(ctx, &i.id).is_some() {
-        return Err(Error::user(t!("El juego está abierto.", "The game is open."), t!("Ciérralo antes: al salir reescribe esta lista.", "Close it first: it rewrites this list on exit.")));
+        return Err(Error::user(
+            t!("El juego está abierto.", "The game is open."),
+            t!("Ciérralo antes: al salir reescribe esta lista.", "Close it first: it rewrites this list on exit."),
+        ));
     }
     fsx::write_atomic(&file(ctx, i), &fastnbt::to_bytes(r).map_err(|e| Error::parse("servers.dat", e))?)
 }

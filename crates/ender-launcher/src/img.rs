@@ -105,7 +105,11 @@ impl Ui {
                         };
                         ender_core::blocking(move || {
                             let im = decode(&fsx::read(&file)?).ok_or_else(|| ender_core::Error::Invalid(file.display().to_string()))?;
-                            Ok(if side > 0 && im.width().max(im.height()) > side { image::DynamicImage::from(im).thumbnail(side, side).to_rgba8() } else { im })
+                            Ok(if side > 0 && im.width().max(im.height()) > side {
+                                image::DynamicImage::from(im).thumbnail(side, side).to_rgba8()
+                            } else {
+                                im
+                            })
                         })
                         .await
                         .ok()
@@ -143,7 +147,13 @@ pub struct Lazy<T, R> {
 }
 impl<T: 'static, R: 'static> Lazy<T, R> {
     pub fn new(ui: &Rc<Ui>, map: impl Fn(&T, &dyn Fn(&Src) -> Image) -> R + 'static) -> Rc<Self> {
-        Rc::new_cyclic(|me| Lazy { rows: RefCell::default(), map: Box::new(map), note: ModelNotify::default(), me: me.clone(), ui: Rc::downgrade(ui) })
+        Rc::new_cyclic(|me| Lazy {
+            rows: RefCell::default(),
+            map: Box::new(map),
+            note: ModelNotify::default(),
+            me: me.clone(),
+            ui: Rc::downgrade(ui),
+        })
     }
     pub fn set(&self, v: Vec<T>) {
         *self.rows.borrow_mut() = v;

@@ -11,9 +11,15 @@ use std::path::PathBuf;
 
 #[derive(Clone, Debug)]
 pub enum Goal {
-    Install { project: String, version: Option<String> },
+    Install {
+        project: String,
+        version: Option<String>,
+    },
     /// Actualizar o cambiar un fichero concreto a otra versión de su proyecto.
-    Switch { file: String, version: Option<String> },
+    Switch {
+        file: String,
+        version: Option<String>,
+    },
     Fix(Fix),
     /// Resolver todo lo que se pueda.
     FixAll,
@@ -135,7 +141,11 @@ impl Solver<'_> {
                 for d in &m.deps {
                     for (_, v) in mine.iter().filter(|p| p.0 == d.id) {
                         let c = d.req.check(v);
-                        if (d.kind == DepKind::Required && c == Check::No && !others.iter().any(|x| x.info.provided(k).iter().any(|p| p.0 == d.id && d.req.check(p.1) != Check::No))) || (d.kind == DepKind::Breaks && c == Check::Yes) {
+                        if (d.kind == DepKind::Required
+                            && c == Check::No
+                            && !others.iter().any(|x| x.info.provided(k).iter().any(|p| p.0 == d.id && d.req.check(p.1) != Check::No)))
+                            || (d.kind == DepKind::Breaks && c == Check::Yes)
+                        {
                             return false;
                         }
                     }
@@ -146,7 +156,10 @@ impl Solver<'_> {
         for m in j.mods(k) {
             for d in &m.deps {
                 let mut there = built.iter().filter(|b| b.0 == d.id).map(|b| d.req.check(&b.1)).peekable();
-                if there.peek().is_some() && ((d.kind == DepKind::Required && there.all(|c| c == Check::No)) || (d.kind == DepKind::Breaks && there.next() == Some(Check::Yes))) {
+                if there.peek().is_some()
+                    && ((d.kind == DepKind::Required && there.all(|c| c == Check::No))
+                        || (d.kind == DepKind::Breaks && there.next() == Some(Check::Yes)))
+                {
                     return false;
                 }
                 if own {
@@ -198,7 +211,15 @@ impl Solver<'_> {
         let old = replace.map(|n| self.nodes.remove(n));
         let auto = old.as_ref().and_then(|o| o.new.as_ref().map(|n| n.1)).unwrap_or(auto);
         let old = old.and_then(|o| o.old.or_else(|| o.new.is_none().then(|| (o.file.clone(), o.version_id.clone()))));
-        self.nodes.push(Node { file, enabled: true, info, project: v.project_id.clone(), version_id: v.id.clone(), old, new: Some((v, auto)) });
+        self.nodes.push(Node {
+            file,
+            enabled: true,
+            info,
+            project: v.project_id.clone(),
+            version_id: v.id.clone(),
+            old,
+            new: Some((v, auto)),
+        });
         Ok(())
     }
     fn find(&self, file: &str) -> Option<usize> {
@@ -216,7 +237,9 @@ impl Solver<'_> {
                 None if !self.nodes[n].version_id.is_empty() => modrinth::version(self.ctx, &self.nodes[n].version_id.clone()).await.ok(),
                 None => None,
             };
-            cand.extend(v.into_iter().flat_map(|v| v.dependencies).filter(|d| d.dependency_type != "incompatible").filter_map(|d| d.project_id));
+            cand.extend(
+                v.into_iter().flat_map(|v| v.dependencies).filter(|d| d.dependency_type != "incompatible").filter_map(|d| d.project_id),
+            );
         }
         cand.extend([id.to_string(), id.replace('_', "-")]);
         cand.dedup();
@@ -235,7 +258,14 @@ impl Solver<'_> {
     async fn web_deps(&mut self) -> Result<()> {
         let mut done = HashSet::new();
         loop {
-            let next = self.nodes.iter().filter_map(|n| n.new.as_ref()).flat_map(|(v, _)| &v.dependencies).filter(|d| d.dependency_type == "required").filter_map(|d| d.project_id.clone()).find(|p| !done.contains(p) && !self.nodes.iter().any(|n| n.project == *p));
+            let next = self
+                .nodes
+                .iter()
+                .filter_map(|n| n.new.as_ref())
+                .flat_map(|(v, _)| &v.dependencies)
+                .filter(|d| d.dependency_type == "required")
+                .filter_map(|d| d.project_id.clone())
+                .find(|p| !done.contains(p) && !self.nodes.iter().any(|n| n.project == *p));
             let Some(project) = next else { return Ok(()) };
             done.insert(project.clone());
             let list = self.versions(&project).await?;
@@ -326,7 +356,8 @@ impl Solver<'_> {
         let mut dead: Vec<Fix> = vec![];
         for _ in 0..48 {
             self.p.check()?;
-            let errs: Vec<Problem> = diagnose(&self.entries(), &self.env).into_iter().filter(|p| p.level == Level::Error && !ignore.contains(p)).collect();
+            let errs: Vec<Problem> =
+                diagnose(&self.entries(), &self.env).into_iter().filter(|p| p.level == Level::Error && !ignore.contains(p)).collect();
             let Some(e) = errs.iter().find(|e| !dead.contains(&e.fix)) else {
                 self.plan.unresolved = errs.iter().map(|e| format!("{} {}", e.title, e.detail)).collect();
                 return Ok(());
@@ -335,14 +366,20 @@ impl Solver<'_> {
                 dead.push(e.fix.clone());
             }
         }
-        Err(Error::user(t!("No se encuentra una combinación que funcione.", "No working combination was found."), t!("Prueba a actualizar los mods de uno en uno.", "Try updating the mods one at a time.")))
+        Err(Error::user(
+            t!("No se encuentra una combinación que funcione.", "No working combination was found."),
+            t!("Prueba a actualizar los mods de uno en uno.", "Try updating the mods one at a time."),
+        ))
     }
 }
 
 pub async fn plan(ctx: &Ctx, i: &Instance, goals: Vec<Goal>, p: &Progress) -> Result<Plan> {
     p.stage(t!("Comprobando compatibilidad", "Checking compatibility"));
     if i.loader.kind == crate::instance::LoaderKind::Vanilla {
-        return Err(Error::user(t!("Vanilla no carga mods.", "Vanilla doesn't load mods."), t!("Elige un loader en la pestaña Versión.", "Pick a loader in the Version tab.")));
+        return Err(Error::user(
+            t!("Vanilla no carga mods.", "Vanilla doesn't load mods."),
+            t!("Elige un loader en la pestaña Versión.", "Pick a loader in the Version tab."),
+        ));
     }
     // Sin origen conocido no se puede cambiar de versión. Sin red se sigue con lo que hay.
     let _ = content::identify(ctx, i).await;
@@ -354,7 +391,15 @@ pub async fn plan(ctx: &Ctx, i: &Instance, goals: Vec<Goal>, p: &Progress) -> Re
         .map(|(file, x)| {
             let it = c.get(Kind::Mod, &file).cloned().unwrap_or_default();
             // Los bloqueados no se tocan: sin proyecto el resolutor no los cambia.
-            Node { enabled: !file.ends_with(".disabled"), info: x.info, project: if it.locked { String::new() } else { it.project }, version_id: it.version_id, file, old: None, new: None }
+            Node {
+                enabled: !file.ends_with(".disabled"),
+                info: x.info,
+                project: if it.locked { String::new() } else { it.project },
+                version_id: it.version_id,
+                file,
+                old: None,
+                new: None,
+            }
         })
         .collect();
     let mut s = Solver { ctx, p, env, nodes, jars: HashMap::new(), tried: HashSet::new(), plan: Plan::default() };
@@ -367,7 +412,13 @@ pub async fn plan(ctx: &Ctx, i: &Instance, goals: Vec<Goal>, p: &Progress) -> Re
                 if !s.apply_fix(&f).await? {
                     let why = before.iter().find(|p| p.fix == f).map(|p| format!("{} {}", p.title, p.detail)).unwrap_or_default();
                     s.plan.unresolved.push(match &f {
-                        Fix::Install { id, .. } => t!("No hay ninguna versión de {} en Modrinth para {} {}.", "Modrinth has no version of {} for {} {}.", known_name(id), i.loader.kind.label(), i.minecraft),
+                        Fix::Install { id, .. } => t!(
+                            "No hay ninguna versión de {} en Modrinth para {} {}.",
+                            "Modrinth has no version of {} for {} {}.",
+                            known_name(id),
+                            i.loader.kind.label(),
+                            i.minecraft
+                        ),
                         _ => t!("No hay otra versión que encaje. {}", "No other version fits. {}", why),
                     });
                     return Ok(s.plan);
@@ -418,7 +469,8 @@ pub async fn plan(ctx: &Ctx, i: &Instance, goals: Vec<Goal>, p: &Progress) -> Re
             continue;
         }
         let pr = projects.iter().find(|p| p.id == version.project_id);
-        let old_version = c.get(Kind::Mod, &old_file).map(|x| x.version.clone()).filter(|v| !v.is_empty()).unwrap_or_else(|| base(&old_file).into());
+        let old_version =
+            c.get(Kind::Mod, &old_file).map(|x| x.version.clone()).filter(|v| !v.is_empty()).unwrap_or_else(|| base(&old_file).into());
         plan.steps.push(Step {
             title: pr.map(|p| p.title.clone()).or_else(|| n.info.first().map(|m| m.name.clone())).unwrap_or(n.file),
             icon: pr.and_then(|p| p.icon_url.clone()).unwrap_or_default(),

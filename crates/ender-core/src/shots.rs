@@ -15,7 +15,12 @@ pub fn list(ctx: &Ctx) -> Vec<Shot> {
         for e in std::fs::read_dir(i.game_dir(ctx).join("screenshots")).into_iter().flatten().flatten() {
             let path = e.path();
             if path.extension().is_some_and(|x| x == "png") {
-                let when = e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
+                let when = e
+                    .metadata()
+                    .and_then(|m| m.modified())
+                    .ok()
+                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map_or(0, |d| d.as_secs());
                 v.push(Shot { path, instance: i.id.clone(), instance_name: i.name.clone(), when });
             }
         }
@@ -74,7 +79,9 @@ pub async fn icon(ctx: &Ctx, url: &str, px: u32) -> Result<PathBuf> {
         let im = image::load_from_memory(&b).map_err(|e| Error::parse("icono", e))?;
         let filter = if im.width() < px { image::imageops::FilterType::Nearest } else { image::imageops::FilterType::Triangle };
         let mut o = std::io::Cursor::new(vec![]);
-        image::DynamicImage::from(im.resize(px, px, filter).to_rgba8()).write_to(&mut o, image::ImageFormat::Png).map_err(|e| Error::parse("PNG", e))?;
+        image::DynamicImage::from(im.resize(px, px, filter).to_rgba8())
+            .write_to(&mut o, image::ImageFormat::Png)
+            .map_err(|e| Error::parse("PNG", e))?;
         fsx::write_atomic(&to, o.get_ref())
     })
     .await?;
@@ -86,7 +93,10 @@ pub async fn remote(ctx: &Ctx, url: &str, w: u32, h: u32) -> Result<PathBuf> {
     if !f.exists() {
         let b = ctx.http.bytes(url).await?;
         let to = f.clone();
-        crate::blocking(move || save_jpg(&image::load_from_memory(&b).map_err(|e| Error::parse("imagen", e))?.thumbnail_exact_fill(w, h), &to)).await?;
+        crate::blocking(move || {
+            save_jpg(&image::load_from_memory(&b).map_err(|e| Error::parse("imagen", e))?.thumbnail_exact_fill(w, h), &to)
+        })
+        .await?;
     }
     Ok(f)
 }

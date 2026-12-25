@@ -9,6 +9,11 @@ pub struct Paths {
     pub cache: PathBuf,
 }
 
+/// Ejecutable que hay que volver a llamar. Dentro de un AppImage es el propio AppImage: la ruta interna
+/// deja de existir cuando se desmonta.
+pub fn exe() -> crate::Result<PathBuf> {
+    std::env::var_os("APPIMAGE").map(PathBuf::from).map_or_else(|| std::env::current_exe().at("exe"), Ok)
+}
 impl Paths {
     pub fn under(root: &Path) -> Self {
         Paths { data: root.into(), config: root.join("config"), cache: root.join("cache") }
@@ -40,12 +45,30 @@ impl Paths {
             let local = b.as_ref().map_or(home, |b| b.data_local_dir().to_path_buf()).join("EnderLauncher");
             Paths { config: roam.join("config"), data: roam, cache: local.join("cache") }
         } else {
-            let of = |f: fn(&directories::BaseDirs) -> &Path, d: &str| b.as_ref().map_or_else(|| home.join(d), |b| f(b).to_path_buf()).join(crate::APP);
-            Paths { data: of(|b| b.data_dir(), ".local/share"), config: of(|b| b.config_dir(), ".config"), cache: of(|b| b.cache_dir(), ".cache") }
+            let of = |f: fn(&directories::BaseDirs) -> &Path, d: &str| {
+                b.as_ref().map_or_else(|| home.join(d), |b| f(b).to_path_buf()).join(crate::APP)
+            };
+            Paths {
+                data: of(|b| b.data_dir(), ".local/share"),
+                config: of(|b| b.config_dir(), ".config"),
+                cache: of(|b| b.cache_dir(), ".cache"),
+            }
         }
     }
     pub fn create(&self) -> Result<()> {
-        for d in [&self.config, &self.cache, &self.meta(), &self.libraries(), &self.assets(), &self.java(), &self.store(), &self.themes(), &self.instances(), &self.skins(), &self.client_mods()] {
+        for d in [
+            &self.config,
+            &self.cache,
+            &self.meta(),
+            &self.libraries(),
+            &self.assets(),
+            &self.java(),
+            &self.store(),
+            &self.themes(),
+            &self.instances(),
+            &self.skins(),
+            &self.client_mods(),
+        ] {
             fsx::mkdirs(d)?;
         }
         Ok(())

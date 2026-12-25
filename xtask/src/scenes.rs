@@ -29,7 +29,13 @@ fn island(im: &mut Img, r: &mut Rng, cx: i32, cy: i32, w: i32, h: i32, c: [&str;
         let depth = (h as f32 * t) as i32 + r.pick(&[0, 0, 1, 2]);
         let y0 = cy - (2.0 * t) as i32;
         for y in 0..depth {
-            let mut k = if y < 2 { 0 } else if (y as f32) < depth as f32 * 0.55 { 1 } else { 2 };
+            let mut k = if y < 2 {
+                0
+            } else if (y as f32) < depth as f32 * 0.55 {
+                1
+            } else {
+                2
+            };
             if r.chance(0.06) {
                 k = if k == 1 { 2 } else { 1 };
             }
@@ -77,7 +83,16 @@ fn end() -> Out {
     let mut r = Rng::new(7);
     stars(&mut im, &mut sp, &mut r, 330, 176, ["2b2538", "3a3249", "5a4f6e"], "aaa2b8");
     let far = ["4a4650", "3a3642", "2a2733"];
-    for (x, y, w, h) in [(60, 66, 70, 12), (262, 58, 60, 10), (-70, 40, 90, 14), (390, 74, 100, 15), (-130, 84, 54, 9), (440, 30, 50, 8), (120, -40, 60, 9), (250, -20, 40, 7)] {
+    for (x, y, w, h) in [
+        (60, 66, 70, 12),
+        (262, 58, 60, 10),
+        (-70, 40, 90, 14),
+        (390, 74, 100, 15),
+        (-130, 84, 54, 9),
+        (440, 30, 50, 8),
+        (120, -40, 60, 9),
+        (250, -20, 40, 7),
+    ] {
         island(&mut im, &mut r, OX + x, OY + y, w, h, far);
     }
     for (x, h, w) in [(150, 62, 9), (182, 80, 11), (222, 54, 9), (118, 44, 8)] {
@@ -140,13 +155,18 @@ fn overworld(night: bool) -> Out {
     for (x, yy, w) in [(20, 14, 46), (150, 28, 34), (-90, 24, 60), (340, 10, 54), (420, 36, 40), (90, -30, 50), (260, -50, 44)] {
         cloud(&mut im, o + x, y + yy, w, cl);
     }
-    let (a, b, c) = if night { (["1d2747", "24305a"], ["1a2f3a", "21404a"], ["2f5a35", "24462b"]) } else { (["7fa9c9", "93bbd8"], ["5f9a6a", "74b07c"], ["86c254", "5f9a3c"]) };
+    let (a, b, c) = if night {
+        (["1d2747", "24305a"], ["1a2f3a", "21404a"], ["2f5a35", "24462b"])
+    } else {
+        (["7fa9c9", "93bbd8"], ["5f9a6a", "74b07c"], ["86c254", "5f9a3c"])
+    };
     ridge(&mut im, y + 74, 14.0, 0.021, 0.6, 4, [a[0], a[1]]);
     ridge(&mut im, y + 88, 9.0, 0.032, 2.4, 3, [b[0], b[1]]);
     let line = |x: i32| hill(x / 6 * 6, y + 100, 5.0, 0.026, 4.2);
     let body = if night { ["3f3226", "33343f", "4b3d2e"] } else { ["84603c", "7f7f88", "9c7148"] };
     ground(&mut im, &mut r, line, c, body, 13);
-    let (tk, lf) = if night { (["3b2c1a", "2b1f12"], ["2f5a35", "24462b", "183020"]) } else { (["7d5f3a", "553d22"], ["76b048", "467a2c", "35611f"]) };
+    let (tk, lf) =
+        if night { (["3b2c1a", "2b1f12"], ["2f5a35", "24462b", "183020"]) } else { (["7d5f3a", "553d22"], ["76b048", "467a2c", "35611f"]) };
     for x in [-120, -84, -20, 34, 62, 244, 286, 330, 392, 430] {
         tree(&mut im, o + x, line(o + x), tk, lf);
     }
@@ -190,7 +210,18 @@ fn nether() -> Out {
     for x in 0..W {
         let d = hill(x / 5 * 5, 40 + OY / 2, 12.0, 0.05, 0.3) - 24;
         for yy in 0..d {
-            put(&mut im, x, yy, hex(if yy >= d - 2 { "4d1a1b" } else if r.chance(0.1) { "7f3232" } else { "672626" }));
+            put(
+                &mut im,
+                x,
+                yy,
+                hex(if yy >= d - 2 {
+                    "4d1a1b"
+                } else if r.chance(0.1) {
+                    "7f3232"
+                } else {
+                    "672626"
+                }),
+            );
         }
     }
     for (x, yy) in [(20, 8), (120, -2), (262, 6), (-70, 4), (400, 2)] {
@@ -213,7 +244,20 @@ fn nether() -> Out {
     for yy in y + 96..H {
         for x in 0..W {
             let w = (x / 3 + yy * 7) % 23;
-            put(&mut im, x, yy, hex(if yy < y + 98 { "ffd257" } else if w < 5 { "f0a030" } else if w == 11 { "b5430f" } else { "d8601a" }));
+            put(
+                &mut im,
+                x,
+                yy,
+                hex(if yy < y + 98 {
+                    "ffd257"
+                } else if w < 5 {
+                    "f0a030"
+                } else if w == 11 {
+                    "b5430f"
+                } else {
+                    "d8601a"
+                }),
+            );
         }
     }
     for _ in 0..26 {
@@ -275,7 +319,18 @@ fn cave() -> Out {
     for x in 0..W {
         let d = hill(x / 6 * 6, 56, 14.0, 0.031, 5.0);
         for yy in 0..d {
-            put(&mut im, x, yy, hex(if yy > d - 3 { tone[2] } else if r.chance(0.12) { tone[0] } else { tone[1] }));
+            put(
+                &mut im,
+                x,
+                yy,
+                hex(if yy > d - 3 {
+                    tone[2]
+                } else if r.chance(0.12) {
+                    tone[0]
+                } else {
+                    tone[1]
+                }),
+            );
         }
     }
     for (x, l) in [(30, 24), (52, 14), (140, 18), (214, 30), (228, 16), (296, 22), (-80, 26), (370, 20), (430, 28)] {
@@ -375,7 +430,14 @@ fn ocean() -> Out {
             }
         }
     }
-    for (x, c) in [(44, ["f08a7c", "c2503f"]), (92, ["ffcf66", "c98f2c"]), (246, ["d9b8dc", "9a6aa0"]), (292, ["f08a7c", "c2503f"]), (-60, ["ffcf66", "c98f2c"]), (380, ["d9b8dc", "9a6aa0"])] {
+    for (x, c) in [
+        (44, ["f08a7c", "c2503f"]),
+        (92, ["ffcf66", "c98f2c"]),
+        (246, ["d9b8dc", "9a6aa0"]),
+        (292, ["f08a7c", "c2503f"]),
+        (-60, ["ffcf66", "c98f2c"]),
+        (380, ["d9b8dc", "9a6aa0"]),
+    ] {
         let (x, b) = (o + x, line(o + x));
         for (a, h) in [(-6, 7), (-2, 12), (2, 9), (6, 13), (10, 6)] {
             rect(&mut im, x + a, b - h, x + a + 2, b, hex(c[1]));
@@ -385,7 +447,16 @@ fn ocean() -> Out {
         rect(&mut im, x - 6, b - 3, x + 12, b, hex(c[1]));
     }
     // Peces.
-    for (x, yy, c, d) in [(58, 40, "ffcf66", 1), (70, 48, "ffcf66", 1), (50, 52, "ffcf66", 1), (252, 34, "f08a7c", -1), (266, 42, "f08a7c", -1), (-40, 60, "d9b8dc", 1), (350, 56, "ffcf66", -1), (420, 30, "f08a7c", 1)] {
+    for (x, yy, c, d) in [
+        (58, 40, "ffcf66", 1),
+        (70, 48, "ffcf66", 1),
+        (50, 52, "ffcf66", 1),
+        (252, 34, "f08a7c", -1),
+        (266, 42, "f08a7c", -1),
+        (-40, 60, "d9b8dc", 1),
+        (350, 56, "ffcf66", -1),
+        (420, 30, "f08a7c", 1),
+    ] {
         let (x, yy) = (o + x, y + yy);
         rect(&mut im, x, yy, x + 6, yy + 3, hex(c));
         rect(&mut im, x, yy + 3, x + 6, yy + 3, hex("8a4030"));

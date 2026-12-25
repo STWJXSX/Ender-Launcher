@@ -1,0 +1,26 @@
+# Compila desde el propio repositorio: cd packaging/linux && makepkg
+pkgname=ender-launcher
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Launcher de Minecraft: Java Edition'
+arch=('x86_64')
+license=('custom')
+depends=('gcc-libs' 'glibc' 'fontconfig' 'libxkbcommon')
+makedepends=('cargo' 'cmake' 'clang')
+optdepends=('gamemode: optimización durante la partida' 'mangohud: datos de rendimiento en pantalla' 'gamescope: compositor para juegos')
+options=('!lto')
+_root="$startdir/../.."
+
+build() {
+  cd "$_root"
+  cargo build --release --locked -p ender-launcher
+}
+package() {
+  cd "$_root"
+  install -Dm755 target/release/ender-launcher "$pkgdir/usr/bin/ender-launcher"
+  install -Dm644 packaging/linux/ender-launcher.desktop -t "$pkgdir/usr/share/applications"
+  install -Dm644 packaging/linux/ender-launcher.xml -t "$pkgdir/usr/share/mime/packages"
+  for s in 16 32 48 64 128 256 512; do
+    install -Dm644 "packaging/icons/$s.png" "$pkgdir/usr/share/icons/hicolor/${s}x$s/apps/ender-launcher.png"
+  done
+}

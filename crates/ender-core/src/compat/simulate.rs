@@ -26,20 +26,47 @@ pub async fn simulate(ctx: &Ctx, i: &Instance, mc: &str, kind: LoaderKind) -> Re
     let scan = crate::blocking(move || Ok(content::scan_mods(&cx, &ix))).await?;
     let on: Vec<_> = scan.into_iter().filter(|s| !s.0.ends_with(".disabled")).collect();
     let hashes: Vec<_> = on.iter().map(|s| s.1.sha1.clone()).collect();
-    let up = if hashes.is_empty() || kind == LoaderKind::Vanilla { Default::default() } else { modrinth::updates(ctx, &hashes, kind.accepts(), mc).await? };
+    let up = if hashes.is_empty() || kind == LoaderKind::Vanilla {
+        Default::default()
+    } else {
+        modrinth::updates(ctx, &hashes, kind.accepts(), mc).await?
+    };
     let mut out: Vec<Outcome> = on
         .into_iter()
         .map(|(file, x)| {
             let it = c.get(Kind::Mod, &file).cloned().unwrap_or_default();
             let meta = x.info.mods(kind).first();
-            let title = Some(it.title.clone()).filter(|t| !t.is_empty()).or_else(|| x.info.first().map(|m| m.name.clone())).unwrap_or_else(|| base(&file).into());
-            let claims = meta.map(|m| m.deps.iter().filter(|d| d.id == "minecraft").map(|d| d.req.check(mc)).fold(Check::Yes, |a, b| if a == Check::No || b == Check::No { Check::No } else if b == Check::Unknown { b } else { a }));
+            let title = Some(it.title.clone())
+                .filter(|t| !t.is_empty())
+                .or_else(|| x.info.first().map(|m| m.name.clone()))
+                .unwrap_or_else(|| base(&file).into());
+            let claims = meta.map(|m| {
+                m.deps.iter().filter(|d| d.id == "minecraft").map(|d| d.req.check(mc)).fold(Check::Yes, |a, b| {
+                    if a == Check::No || b == Check::No {
+                        Check::No
+                    } else if b == Check::Unknown {
+                        b
+                    } else {
+                        a
+                    }
+                })
+            });
             let (verdict, note, version) = match (up.get(&x.sha1), claims) {
-                (Some(v), _) if v.id == it.version_id => (Verdict::Ready, t!("La versión que tienes ya sirve", "Your current version already works"), None),
-                (Some(v), _) if v.is_pre() => (Verdict::Doubt, t!("Solo hay una preliminar: {}", "Only a pre-release: {}", v.version_number), Some(v.clone())),
+                (Some(v), _) if v.id == it.version_id => {
+                    (Verdict::Ready, t!("La versión que tienes ya sirve", "Your current version already works"), None)
+                }
+                (Some(v), _) if v.is_pre() => {
+                    (Verdict::Doubt, t!("Solo hay una preliminar: {}", "Only a pre-release: {}", v.version_number), Some(v.clone()))
+                }
                 (Some(v), _) => (Verdict::Ready, v.version_number.clone(), Some(v.clone())),
-                (None, _) if kind == LoaderKind::Vanilla => (Verdict::Missing, t!("Vanilla no carga mods", "Vanilla doesn't load mods"), None),
-                (None, Some(Check::Yes)) if it.project.is_empty() => (Verdict::Doubt, t!("No está en Modrinth, pero el jar dice que admite {}", "Not on Modrinth, but the jar claims to support {}", mc), None),
+                (None, _) if kind == LoaderKind::Vanilla => {
+                    (Verdict::Missing, t!("Vanilla no carga mods", "Vanilla doesn't load mods"), None)
+                }
+                (None, Some(Check::Yes)) if it.project.is_empty() => (
+                    Verdict::Doubt,
+                    t!("No está en Modrinth, pero el jar dice que admite {}", "Not on Modrinth, but the jar claims to support {}", mc),
+                    None,
+                ),
                 (None, Some(Check::Unknown)) => (Verdict::Doubt, t!("No se puede comprobar", "Can't be checked"), None),
                 _ => (Verdict::Missing, t!("Sin versión para {} {}", "No version for {} {}", kind.label(), mc), None),
             };
@@ -73,7 +100,14 @@ pub async fn migrate(ctx: &Ctx, id: &str, mc: &str, kind: LoaderKind, lv: &str, 
         for o in res {
             let it = c.get(Kind::Mod, &o.file).cloned().unwrap_or_default();
             match (o.version, o.verdict) {
-                (Some(version), _) => plan.steps.push(super::resolve::Step { version, title: o.title, icon: it.icon_url, old_file: o.file, old_version: it.version, auto: it.auto }),
+                (Some(version), _) => plan.steps.push(super::resolve::Step {
+                    version,
+                    title: o.title,
+                    icon: it.icon_url,
+                    old_file: o.file,
+                    old_version: it.version,
+                    auto: it.auto,
+                }),
                 (None, Verdict::Missing) => plan.disable.push(o.file),
                 _ => {}
             }

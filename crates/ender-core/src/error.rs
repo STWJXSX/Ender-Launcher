@@ -41,7 +41,10 @@ impl Error {
         match self {
             Error::Offline { host, .. } => (
                 t!("No se puede conectar con {}.", "Can't reach {}.", host),
-                t!("Comprueba tu conexión y reintenta. Lo que ya está instalado funciona sin red.", "Check your connection and retry. Anything already installed works offline."),
+                t!(
+                    "Comprueba tu conexión y reintenta. Lo que ya está instalado funciona sin red.",
+                    "Check your connection and retry. Anything already installed works offline."
+                ),
             ),
             Error::Http { status, url } => (
                 t!("El servidor respondió con un error {}.", "The server answered with error {}.", status),
@@ -54,16 +57,28 @@ impl Error {
             Error::Io { path, source } => (
                 t!("No se puede usar {}.", "Can't use {}.", path.display()),
                 match source.kind() {
-                    std::io::ErrorKind::PermissionDenied => t!("Faltan permisos. Revisa el dueño de la carpeta.", "Permission denied. Check who owns the folder."),
-                    std::io::ErrorKind::StorageFull => t!("El disco está lleno. Libera espacio y reintenta.", "The disk is full. Free some space and retry."),
-                    std::io::ErrorKind::NotFound => t!("El fichero ya no existe. Pulsa Reparar en la pestaña Versión.", "The file no longer exists. Press Repair in the Version tab."),
+                    std::io::ErrorKind::PermissionDenied => {
+                        t!("Faltan permisos. Revisa el dueño de la carpeta.", "Permission denied. Check who owns the folder.")
+                    }
+                    std::io::ErrorKind::StorageFull => {
+                        t!("El disco está lleno. Libera espacio y reintenta.", "The disk is full. Free some space and retry.")
+                    }
+                    std::io::ErrorKind::NotFound => t!(
+                        "El fichero ya no existe. Pulsa Reparar en la pestaña Versión.",
+                        "The file no longer exists. Press Repair in the Version tab."
+                    ),
                     _ => source.to_string(),
                 },
             ),
             Error::Parse { what, detail } => (t!("No se entiende {}.", "Can't read {}.", what), detail.clone()),
             Error::NoSpace { need, free } => (
                 t!("No hay espacio en el disco.", "Not enough disk space."),
-                t!("Hacen falta {} y quedan {}. Libera espacio y reintenta.", "{} needed, {} left. Free some space and retry.", crate::fsx::human(*need), crate::fsx::human(*free)),
+                t!(
+                    "Hacen falta {} y quedan {}. Libera espacio y reintenta.",
+                    "{} needed, {} left. Free some space and retry.",
+                    crate::fsx::human(*need),
+                    crate::fsx::human(*free)
+                ),
             ),
             Error::Cancelled => (t!("Cancelado.", "Cancelled."), String::new()),
             Error::Invalid(m) => (m.clone(), String::new()),

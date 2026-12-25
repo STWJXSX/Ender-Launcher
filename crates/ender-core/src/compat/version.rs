@@ -73,7 +73,10 @@ fn fabric_pred(p: &str, v: &str, sem: Option<&Sem>, bare_caret: bool) -> Check {
     if p == "*" || p.is_empty() {
         return Check::Yes;
     }
-    let (op, rest) = [">=", "<=", ">", "<", "=", "~", "^"].iter().find_map(|o| p.strip_prefix(o).map(|r| (*o, r.trim()))).unwrap_or((if bare_caret { "^" } else { "=" }, p));
+    let (op, rest) = [">=", "<=", ">", "<", "=", "~", "^"]
+        .iter()
+        .find_map(|o| p.strip_prefix(o).map(|r| (*o, r.trim())))
+        .unwrap_or((if bare_caret { "^" } else { "=" }, p));
     if op == "=" && rest == v {
         return Check::Yes;
     }
@@ -314,7 +317,9 @@ mod tests {
     }
     #[test]
     fn ordering() {
-        for (a, b) in [("1.0-alpha", "1.0-beta"), ("1.0-rc1", "1.0"), ("1.9", "1.10"), ("21.1.9", "21.1.268"), ("26.4.1.4-beta", "26.4.1.5-beta")] {
+        for (a, b) in
+            [("1.0-alpha", "1.0-beta"), ("1.0-rc1", "1.0"), ("1.9", "1.10"), ("21.1.9", "21.1.268"), ("26.4.1.4-beta", "26.4.1.5-beta")]
+        {
             assert_eq!(maven_cmp(a, b), Ordering::Less, "{a} {b}");
         }
         assert_eq!(maven_cmp("1.0", "1"), Ordering::Equal);

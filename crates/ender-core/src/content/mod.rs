@@ -92,7 +92,13 @@ pub fn env(ctx: &Ctx, i: &Instance) -> Env {
     let custom = i.overrides.java_path.clone().unwrap_or_else(|| ctx.settings().game.java_path);
     let wanted = crate::meta::load_local(ctx, &i.minecraft).ok().map(|v| v.java().major_version);
     let java = if custom.is_empty() { None } else { crate::java::probe(Path::new(&custom)).map(|j| j.major) };
-    Env { minecraft: i.minecraft.clone(), loader: i.loader.kind, loader_version: i.loader.version.clone(), java: java.or(wanted).unwrap_or(99), mixin_extras: mixin_extras(ctx, i) }
+    Env {
+        minecraft: i.minecraft.clone(),
+        loader: i.loader.kind,
+        loader_version: i.loader.version.clone(),
+        java: java.or(wanted).unwrap_or(99),
+        mixin_extras: mixin_extras(ctx, i),
+    }
 }
 /// Fabric y Quilt llevan MixinExtras dentro del jar del loader: la versión está en su nombre.
 fn mixin_extras(ctx: &Ctx, i: &Instance) -> String {
@@ -104,7 +110,10 @@ fn mixin_extras(ctx: &Ctx, i: &Instance) -> String {
     let v = &i.loader.version;
     let jar = ctx.paths.libraries().join(group).join(name).join(v).join(format!("{name}-{v}.jar"));
     let Some(z) = std::fs::File::open(jar).ok().and_then(|f| zip::ZipArchive::new(f).ok()) else { return String::new() };
-    z.file_names().filter_map(|n| n.ok()).find_map(|n| n.strip_prefix("META-INF/jars/mixinextras-fabric-")?.strip_suffix(".jar").map(String::from)).unwrap_or_default()
+    z.file_names()
+        .filter_map(|n| n.ok())
+        .find_map(|n| n.strip_prefix("META-INF/jars/mixinextras-fabric-")?.strip_suffix(".jar").map(String::from))
+        .unwrap_or_default()
 }
 pub fn scan_mods(ctx: &Ctx, i: &Instance) -> Vec<(String, Indexed)> {
     jar::scan(&i.mods_dir(ctx), &ctx.paths.cache.join("mods-index").join(format!("{}.json", i.id)))
@@ -156,7 +165,12 @@ pub fn rows(ctx: &Ctx, i: &Instance, kind: Kind, dir: &Path) -> Vec<Row> {
             if item.title.is_empty() {
                 item.title = item.file.trim_end_matches(".zip").into();
             }
-            out.push(Row { enabled: !file.ends_with(".disabled"), size: if is_dir { 0 } else { e.metadata().map_or(0, |m| m.len()) }, file, item });
+            out.push(Row {
+                enabled: !file.ends_with(".disabled"),
+                size: if is_dir { 0 } else { e.metadata().map_or(0, |m| m.len()) },
+                file,
+                item,
+            });
         }
     }
     out.sort_by_key(|r| r.item.title.to_lowercase());
@@ -170,7 +184,9 @@ pub async fn identify(ctx: &Ctx, i: &Instance) -> Result<bool> {
     let files: Vec<(Kind, String, String)> = crate::blocking(move || {
         let mut v: Vec<_> = scan_mods(&cx, &ix).into_iter().map(|(f, x)| (Kind::Mod, base(&f).to_string(), x.sha1)).collect();
         for k in [Kind::ResourcePack, Kind::Shader] {
-            for p in std::fs::read_dir(ix.game_dir(&cx).join(k.dir())).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_file()) {
+            for p in
+                std::fs::read_dir(ix.game_dir(&cx).join(k.dir())).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_file())
+            {
                 let f = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
                 if c.get(k, &f).is_none() {
                     v.push((k, base(&f).into(), fsx::hash_file(&p, fsx::Algo::Sha1)?));
@@ -206,7 +222,11 @@ pub async fn identify(ctx: &Ctx, i: &Instance) -> Result<bool> {
 }
 
 pub fn dir_for(ctx: &Ctx, i: &Instance, kind: Kind, world: &str) -> Result<PathBuf> {
-    Ok(if kind == Kind::DataPack { fsx::safe_join(&i.game_dir(ctx).join("saves"), world)?.join("datapacks") } else { i.game_dir(ctx).join(kind.dir()) })
+    Ok(if kind == Kind::DataPack {
+        fsx::safe_join(&i.game_dir(ctx).join("saves"), world)?.join("datapacks")
+    } else {
+        i.game_dir(ctx).join(kind.dir())
+    })
 }
 pub fn set_enabled(ctx: &Ctx, i: &Instance, kind: Kind, file: &str, on: bool) -> Result<String> {
     let d = i.game_dir(ctx).join(kind.dir());
@@ -234,7 +254,13 @@ pub fn orphans(ctx: &Ctx, i: &Instance, removing: &[String]) -> Vec<String> {
         let unused = left.iter().position(|e| {
             c.get(Kind::Mod, &e.file).is_some_and(|x| x.auto)
                 && !left.iter().any(|o| {
-                    o.file != e.file && o.info.all(k).iter().any(|m| m.deps.iter().any(|d| matches!(d.kind, jar::DepKind::Required | jar::DepKind::Recommends) && e.info.provided(k).iter().any(|p| p.0 == d.id)))
+                    o.file != e.file
+                        && o.info.all(k).iter().any(|m| {
+                            m.deps.iter().any(|d| {
+                                matches!(d.kind, jar::DepKind::Required | jar::DepKind::Recommends)
+                                    && e.info.provided(k).iter().any(|p| p.0 == d.id)
+                            })
+                        })
                 })
         });
         match unused {
@@ -261,13 +287,23 @@ pub async fn store(ctx: &Ctx, v: &Version, p: &Progress) -> Result<PathBuf> {
 }
 /// Recursos, shaders y datapacks: sin dependencias que resolver.
 #[allow(clippy::too_many_arguments)]
-pub async fn install_simple(ctx: &Ctx, i: &Instance, kind: Kind, world: &str, v: &Version, title: &str, icon: &str, p: &Progress) -> Result<()> {
+pub async fn install_simple(
+    ctx: &Ctx,
+    i: &Instance,
+    kind: Kind,
+    world: &str,
+    v: &Version,
+    title: &str,
+    icon: &str,
+    p: &Progress,
+) -> Result<()> {
     let src = store(ctx, v, p).await?;
     let f = v.file()?;
     let name = fsx::safe_name(&f.filename);
     let dir = dir_for(ctx, i, kind, world)?;
     let mut c = Content::load(ctx, i);
-    let old: Vec<_> = c.items.iter().filter(|x| x.kind == kind && x.project == v.project_id && x.file != name).map(|x| x.file.clone()).collect();
+    let old: Vec<_> =
+        c.items.iter().filter(|x| x.kind == kind && x.project == v.project_id && x.file != name).map(|x| x.file.clone()).collect();
     fsx::link_or_copy(&src, &dir.join(&name))?;
     for o in old {
         if kind != Kind::DataPack {
@@ -275,7 +311,17 @@ pub async fn install_simple(ctx: &Ctx, i: &Instance, kind: Kind, world: &str, v:
             c.drop(kind, &o);
         }
     }
-    c.put(Item { kind, file: name, sha1: f.hashes.sha1.clone(), project: v.project_id.clone(), version_id: v.id.clone(), version: v.version_number.clone(), title: title.into(), icon_url: icon.into(), ..Default::default() });
+    c.put(Item {
+        kind,
+        file: name,
+        sha1: f.hashes.sha1.clone(),
+        project: v.project_id.clone(),
+        version_id: v.id.clone(),
+        version: v.version_number.clone(),
+        title: title.into(),
+        icon_url: icon.into(),
+        ..Default::default()
+    });
     c.save(ctx, i)
 }
 
@@ -297,7 +343,10 @@ pub fn import_files(ctx: &Ctx, i: &Instance, files: &[PathBuf]) -> Result<usize>
         n += 1;
     }
     if n == 0 {
-        return Err(Error::user(t!("Ahí no hay nada que instalar.", "There's nothing to install there."), t!("Arrastra ficheros .jar o .zip.", "Drop .jar or .zip files.")));
+        return Err(Error::user(
+            t!("Ahí no hay nada que instalar.", "There's nothing to install there."),
+            t!("Arrastra ficheros .jar o .zip.", "Drop .jar or .zip files."),
+        ));
     }
     Ok(n)
 }
@@ -371,7 +420,11 @@ pub fn restore(ctx: &Ctx, i: &Instance, from: &Path) -> Result<()> {
 
 /// Lista de mods como Markdown o texto.
 pub fn export_list(ctx: &Ctx, i: &Instance, md: bool) -> String {
-    let mut s = if md { format!("# {}\n\nMinecraft {} · {}\n\n", i.name, i.minecraft, i.loader_line()) } else { format!("{} ({}, {})\n\n", i.name, i.minecraft, i.loader_line()) };
+    let mut s = if md {
+        format!("# {}\n\nMinecraft {} · {}\n\n", i.name, i.minecraft, i.loader_line())
+    } else {
+        format!("{} ({}, {})\n\n", i.name, i.minecraft, i.loader_line())
+    };
     for r in rows(ctx, i, Kind::Mod, &i.mods_dir(ctx)).into_iter().filter(|r| r.enabled) {
         s += &match (md, r.item.project.is_empty()) {
             (true, false) => format!("- [{}](https://modrinth.com/mod/{}) {}\n", r.item.title, r.item.project, r.item.version),
@@ -392,8 +445,14 @@ pub struct Update {
 pub async fn check_updates(ctx: &Ctx, i: &Instance) -> Result<Vec<Update>> {
     let c = Content::load(ctx, i);
     let mut out = vec![];
-    for (kind, loaders) in [(Kind::Mod, i.loader.kind.accepts().to_vec()), (Kind::ResourcePack, vec!["minecraft"]), (Kind::Shader, vec!["iris", "optifine"])] {
-        let items: Vec<_> = c.items.iter().filter(|x| x.kind == kind && !x.locked && !x.project.is_empty() && i.game_dir(ctx).join(kind.dir()).join(&x.file).exists()).collect();
+    for (kind, loaders) in
+        [(Kind::Mod, i.loader.kind.accepts().to_vec()), (Kind::ResourcePack, vec!["minecraft"]), (Kind::Shader, vec!["iris", "optifine"])]
+    {
+        let items: Vec<_> = c
+            .items
+            .iter()
+            .filter(|x| x.kind == kind && !x.locked && !x.project.is_empty() && i.game_dir(ctx).join(kind.dir()).join(&x.file).exists())
+            .collect();
         if items.is_empty() || (kind == Kind::Mod && i.loader.kind == LoaderKind::Vanilla) {
             continue;
         }
@@ -403,7 +462,8 @@ pub async fn check_updates(ctx: &Ctx, i: &Instance) -> Result<Vec<Update>> {
             if let Some(v) = up.get(&x.sha1)
                 && v.id != x.version_id
                 && v.project_id == x.project
-                && (!v.is_pre() || Version { version_type: "release".into(), version_number: x.version.clone(), ..Default::default() }.is_pre())
+                && (!v.is_pre()
+                    || Version { version_type: "release".into(), version_number: x.version.clone(), ..Default::default() }.is_pre())
             {
                 out.push(Update { kind, file: x.file.clone(), version: v.clone() });
             }

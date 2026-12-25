@@ -72,7 +72,10 @@ pub async fn ensure(ctx: &Ctx, want: &JavaVersion, p: &Progress, deep: bool) -> 
     if bin.exists() {
         Ok(bin)
     } else {
-        Err(Error::user(t!("Java {} quedó incompleto.", "Java {} is incomplete.", want.major_version), t!("Pulsa Reparar en la pestaña Versión.", "Press Repair in the Version tab.")))
+        Err(Error::user(
+            t!("Java {} quedó incompleto.", "Java {} is incomplete.", want.major_version),
+            t!("Pulsa Reparar en la pestaña Versión.", "Press Repair in the Version tab."),
+        ))
     }
 }
 
@@ -116,10 +119,19 @@ async fn mojang(ctx: &Ctx, dir: &Path, m: &Src, p: &Progress, deep: bool) -> Res
 
 async fn adoptium(ctx: &Ctx, dir: &Path, major: u32, p: &Progress) -> Result<()> {
     let os = if cfg!(windows) { "windows" } else { "linux" };
-    let v: serde_json::Value = ctx.http.json(&format!("https://api.adoptium.net/v3/assets/latest/{major}/hotspot?architecture=x64&image_type=jre&os={os}"), Duration::from_secs(3600)).await?;
+    let v: serde_json::Value = ctx
+        .http
+        .json(
+            &format!("https://api.adoptium.net/v3/assets/latest/{major}/hotspot?architecture=x64&image_type=jre&os={os}"),
+            Duration::from_secs(3600),
+        )
+        .await?;
     let pkg = &v[0]["binary"]["package"];
     let (Some(url), Some(sum)) = (pkg["link"].as_str(), pkg["checksum"].as_str()) else {
-        return Err(Error::user(t!("No hay Java {} para descargar.", "There is no Java {} to download.", major), t!("Instálalo y elígelo en Ajustes, Java.", "Install it and pick it in Settings, Java.")));
+        return Err(Error::user(
+            t!("No hay Java {} para descargar.", "There is no Java {} to download.", major),
+            t!("Instálalo y elígelo en Ajustes, Java.", "Install it and pick it in Settings, Java."),
+        ));
     };
     let file = ctx.paths.cache.join(crate::net::file_name_of(url));
     let mut d = Download::new(url, &file).size(pkg["size"].as_u64());
@@ -134,7 +146,14 @@ async fn adoptium(ctx: &Ctx, dir: &Path, major: u32, p: &Progress) -> Result<()>
         } else {
             // Formato .tar.gz: el tar del sistema quita la carpeta raíz y respeta permisos.
             fsx::mkdirs(&dir)?;
-            let st = std::process::Command::new("tar").arg("-xzf").arg(&file).arg("--strip-components=1").arg("-C").arg(&dir).status().at("tar")?;
+            let st = std::process::Command::new("tar")
+                .arg("-xzf")
+                .arg(&file)
+                .arg("--strip-components=1")
+                .arg("-C")
+                .arg(&dir)
+                .status()
+                .at("tar")?;
             if !st.success() {
                 return Err(Error::Invalid(t!("No se pudo extraer Java.", "Couldn't unpack Java.")));
             }
@@ -183,7 +202,11 @@ pub fn detect(ctx: &Ctx) -> Vec<Found> {
     }
     dirs.extend(std::env::var_os("JAVA_HOME").map(PathBuf::from));
     let mut seen = std::collections::HashSet::new();
-    dirs.into_iter().map(|d| d.join(exe())).filter(|b| b.exists() && seen.insert(b.canonicalize().unwrap_or_else(|_| b.clone()))).filter_map(|b| probe(&b)).collect()
+    dirs.into_iter()
+        .map(|d| d.join(exe()))
+        .filter(|b| b.exists() && seen.insert(b.canonicalize().unwrap_or_else(|_| b.clone())))
+        .filter_map(|b| probe(&b))
+        .collect()
 }
 
 #[cfg(test)]

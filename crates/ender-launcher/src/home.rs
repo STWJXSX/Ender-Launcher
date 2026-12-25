@@ -42,7 +42,9 @@ pub enum Row {
 }
 pub fn model(u: &Rc<Ui>) -> Rc<Lazy<Row, g::InstRow>> {
     Lazy::new(u, |r: &Row, img| match r {
-        Row::Head { name, open, count } => g::InstRow { head: true, name: s(name), open: *open, count: *count as i32, ..Default::default() },
+        Row::Head { name, open, count } => {
+            g::InstRow { head: true, name: s(name), open: *open, count: *count as i32, ..Default::default() }
+        }
         Row::Inst { i, icon, running, ready } => g::InstRow {
             id: s(&i.id),
             name: s(&i.name),
@@ -85,7 +87,11 @@ pub fn diagnose(ctx: &ender_core::Ctx, i: &Instance) -> (Vec<compat::Problem>, u
     (p, n)
 }
 fn summary(p: &[compat::Problem], mods: usize) -> Sum {
-    Sum { mods, errors: p.iter().filter(|p| p.level == Level::Error).map(|p| p.title.clone()).collect(), warnings: p.iter().filter(|p| p.level == Level::Warning).count() }
+    Sum {
+        mods,
+        errors: p.iter().filter(|p| p.level == Level::Error).map(|p| p.title.clone()).collect(),
+        warnings: p.iter().filter(|p| p.level == Level::Warning).count(),
+    }
 }
 
 type Then = Box<dyn FnOnce(&Rc<Ui>)>;
@@ -156,7 +162,8 @@ impl Ui {
         let a = self.app();
         let (q, sort) = (a.get_inst_query().to_string(), a.get_inst_sort().to_string());
         let h = self.home.borrow();
-        let mut v: Vec<&Instance> = h.insts.iter().filter(|i| matches(&format!("{} {} {} {}", i.name, i.minecraft, i.loader.kind.label(), i.group), &q)).collect();
+        let mut v: Vec<&Instance> =
+            h.insts.iter().filter(|i| matches(&format!("{} {} {} {}", i.name, i.minecraft, i.loader.kind.label(), i.group), &q)).collect();
         match sort.as_str() {
             "last" => v.sort_by_key(|i| std::cmp::Reverse(i.last_played)),
             "time" => v.sort_by_key(|i| std::cmp::Reverse(i.playtime_seconds)),
@@ -166,7 +173,12 @@ impl Ui {
         let mut groups: Vec<String> = v.iter().map(|i| i.group.clone()).filter(|g| !g.is_empty()).collect();
         groups.sort_by_key(|g| plain(g));
         groups.dedup();
-        let row = |i: &Instance| Row::Inst { icon: self.icon_src(i), running: h.running.contains(&i.id), ready: h.ready.contains(&i.id), i: Box::new(i.clone()) };
+        let row = |i: &Instance| Row::Inst {
+            icon: self.icon_src(i),
+            running: h.running.contains(&i.id),
+            ready: h.ready.contains(&i.id),
+            i: Box::new(i.clone()),
+        };
         let mut rows = vec![];
         for g in &groups {
             let inside: Vec<_> = v.iter().filter(|i| i.group == *g).collect();
@@ -265,13 +277,57 @@ impl Ui {
         }
         let review = t!("Revisar", "Review");
         let (level, title, detail, action, cmd) = match state {
-            "running" => (0, t!("En ejecución", "Running"), t!("Puedes cerrar esta ventana sin afectar al juego.", "You can close this window without affecting the game."), String::new(), ""),
+            "running" => (
+                0,
+                t!("En ejecución", "Running"),
+                t!("Puedes cerrar esta ventana sin afectar al juego.", "You can close this window without affecting the game."),
+                String::new(),
+                "",
+            ),
             "busy" => (3, t!("Trabajando en ella", "Working on it"), a.get_sel().info_detail.to_string(), String::new(), ""),
-            "problems" => (1, sum.errors[0].clone(), if sum.errors.len() > 1 { t!("Y {} más", "And {} more", sum.errors.len() - 1) } else { String::new() }, review, "edit"),
-            _ if ups > 0 => (3, if ups == 1 { t!("1 mod tiene actualización", "1 mod has an update") } else { t!("{} mods tienen actualización", "{} mods have updates", ups) }, t!("Todo compatible con {}", "Everything works with {}", i.minecraft), review, "edit"),
-            _ if sum.warnings > 0 => (2, if sum.warnings == 1 { t!("1 aviso sobre los mods", "1 warning about the mods") } else { t!("{} avisos sobre los mods", "{} warnings about the mods", sum.warnings) }, t!("No impide jugar", "It doesn't stop you from playing"), review, "edit"),
-            "install" => (3, t!("Falta descargar el juego", "The game isn't downloaded yet"), t!("Se hace una sola vez.", "This happens only once."), String::new(), ""),
-            _ if sum.mods > 0 => (0, t!("Todo compatible", "Everything is compatible"), t!("Minecraft {} con {}", "Minecraft {} with {}", i.minecraft, i.loader.kind.label()), String::new(), ""),
+            "problems" => (
+                1,
+                sum.errors[0].clone(),
+                if sum.errors.len() > 1 { t!("Y {} más", "And {} more", sum.errors.len() - 1) } else { String::new() },
+                review,
+                "edit",
+            ),
+            _ if ups > 0 => (
+                3,
+                if ups == 1 {
+                    t!("1 mod tiene actualización", "1 mod has an update")
+                } else {
+                    t!("{} mods tienen actualización", "{} mods have updates", ups)
+                },
+                t!("Todo compatible con {}", "Everything works with {}", i.minecraft),
+                review,
+                "edit",
+            ),
+            _ if sum.warnings > 0 => (
+                2,
+                if sum.warnings == 1 {
+                    t!("1 aviso sobre los mods", "1 warning about the mods")
+                } else {
+                    t!("{} avisos sobre los mods", "{} warnings about the mods", sum.warnings)
+                },
+                t!("No impide jugar", "It doesn't stop you from playing"),
+                review,
+                "edit",
+            ),
+            "install" => (
+                3,
+                t!("Falta descargar el juego", "The game isn't downloaded yet"),
+                t!("Se hace una sola vez.", "This happens only once."),
+                String::new(),
+                "",
+            ),
+            _ if sum.mods > 0 => (
+                0,
+                t!("Todo compatible", "Everything is compatible"),
+                t!("Minecraft {} con {}", "Minecraft {} with {}", i.minecraft, i.loader.kind.label()),
+                String::new(),
+                "",
+            ),
             _ => (0, t!("Lista para jugar", "Ready to play"), String::new(), String::new(), ""),
         };
         let mut x = g::Sel {
@@ -377,7 +433,15 @@ impl Ui {
             },
             move |u, _| {
                 u.refresh();
-                u.toast(0, if deep { t!("{} está en orden.", "{} is in good shape.", i.name) } else { t!("{} está lista.", "{} is ready.", i.name) }, "");
+                u.toast(
+                    0,
+                    if deep {
+                        t!("{} está en orden.", "{} is in good shape.", i.name)
+                    } else {
+                        t!("{} está lista.", "{} is ready.", i.name)
+                    },
+                    "",
+                );
             },
         );
     }
@@ -442,16 +506,26 @@ impl Ui {
     pub fn stop(self: &Rc<Self>, id: &str) {
         let Some(i) = self.inst(id) else { return };
         let id = id.to_string();
-        self.confirm(t!("¿Detener {}?", "Stop {}?", i.name), t!("El mundo abierto se guarda si el juego responde. Lo más seguro es salir desde el propio juego.", "The open world is saved if the game responds. Quitting from the game itself is safest."), vec![], &t!("Detener", "Stop"), true, move |u| {
-            let u = u.clone();
-            let v = u.clone();
-            u.go(async move {
-                let r = v.disk(move |ctx| watch::stop(ctx, &id)).await;
-                v.ok(r);
-                tokio::time::sleep(Duration::ZERO).await;
-                v.reload().await;
-            });
-        });
+        self.confirm(
+            t!("¿Detener {}?", "Stop {}?", i.name),
+            t!(
+                "El mundo abierto se guarda si el juego responde. Lo más seguro es salir desde el propio juego.",
+                "The open world is saved if the game responds. Quitting from the game itself is safest."
+            ),
+            vec![],
+            &t!("Detener", "Stop"),
+            true,
+            move |u| {
+                let u = u.clone();
+                let v = u.clone();
+                u.go(async move {
+                    let r = v.disk(move |ctx| watch::stop(ctx, &id)).await;
+                    v.ok(r);
+                    tokio::time::sleep(Duration::ZERO).await;
+                    v.reload().await;
+                });
+            },
+        );
     }
 
     // --- Crear -------------------------------------------------------------------
@@ -465,11 +539,18 @@ impl Ui {
             if h.slot == 0 {
                 h.slot = (1..=9).find(|n| !h.insts.iter().any(|i| i.slot == *n)).unwrap_or(0);
             }
-            (1..).map(|n| if n == 1 { t!("Nueva instancia", "New instance") } else { t!("Nueva instancia {}", "New instance {}", n) }).find(|n| !h.insts.iter().any(|i| i.name == *n)).unwrap_or_default()
+            (1..)
+                .map(|n| if n == 1 { t!("Nueva instancia", "New instance") } else { t!("Nueva instancia {}", "New instance {}", n) })
+                .find(|n| !h.insts.iter().any(|i| i.name == *n))
+                .unwrap_or_default()
         };
         a.set_new_name(s(free));
         a.set_new_loader("vanilla".into());
-        a.set_new_scene(s(if self.ctx.settings().look.scene.is_empty() || self.ctx.settings().look.scene == "custom" { "end".into() } else { self.ctx.settings().look.scene }));
+        a.set_new_scene(s(if self.ctx.settings().look.scene.is_empty() || self.ctx.settings().look.scene == "custom" {
+            "end".into()
+        } else {
+            self.ctx.settings().look.scene
+        }));
         a.set_dlg_error("".into());
         self.set_new_icon("grass");
         a.set_dialog("create".into());
@@ -541,7 +622,8 @@ impl Ui {
                 return;
             }
             let a = u.app();
-            let ids: String = v.iter().filter(|x| x.0 == LoaderKind::Vanilla || !x.1.is_empty()).map(|x| format!("{}|", x.0.id())).collect();
+            let ids: String =
+                v.iter().filter(|x| x.0 == LoaderKind::Vanilla || !x.1.is_empty()).map(|x| format!("{}|", x.0.id())).collect();
             a.set_dlg_label(s(format!("|vanilla|{ids}")));
             if !ids.contains(&format!("{}|", a.get_new_loader())) {
                 a.set_new_loader("vanilla".into());
@@ -615,7 +697,17 @@ impl Ui {
             u.app().set_foreign(list(
                 v.iter()
                     .enumerate()
-                    .map(|(n, f)| g::Foreign { at: n as i32, name: s(&f.name), line: s(format!("{} · Minecraft {} · {}", if f.kind == "minecraft" { ".minecraft" } else { &f.kind }, f.minecraft, f.loader.kind.label())), picked: false })
+                    .map(|(n, f)| g::Foreign {
+                        at: n as i32,
+                        name: s(&f.name),
+                        line: s(format!(
+                            "{} · Minecraft {} · {}",
+                            if f.kind == "minecraft" { ".minecraft" } else { &f.kind },
+                            f.minecraft,
+                            f.loader.kind.label()
+                        )),
+                        picked: false,
+                    })
                     .collect(),
             ));
             u.home.borrow_mut().foreign = v;
@@ -699,29 +791,46 @@ impl Ui {
                 },
             );
         }
-        self.prompt(t!("Clonar {}", "Clone {}", i.name), "", t!("Nombre de la copia", "Name of the copy"), &t!("{} copia", "{} copy", i.name), &t!("Clonar", "Clone"), move |u| run(u, id));
+        self.prompt(
+            t!("Clonar {}", "Clone {}", i.name),
+            "",
+            t!("Nombre de la copia", "Name of the copy"),
+            &t!("{} copia", "{} copy", i.name),
+            &t!("Clonar", "Clone"),
+            move |u| run(u, id),
+        );
         self.app().set_dlg_check(true);
         self.app().set_dlg_check_text(s(t!("Copiar también los mundos", "Copy the worlds too")));
     }
     pub fn inst_export(self: &Rc<Self>, id: &str) {
         let Some(i) = self.inst(id) else { return };
-        self.prompt(t!("Exportar {}", "Export {}", i.name), t!("Los mods de Modrinth van como enlaces; el resto, dentro del fichero.", "Modrinth mods go as links; everything else goes inside the file."), t!("Versión del modpack", "Modpack version"), "1.0.0", &t!("Elegir dónde", "Choose where"), move |u| {
-            let (version, worlds) = (u.field(), u.app().get_dlg_check());
-            let name = format!("{} {}.mrpack", fsx::safe_name(&i.name), fsx::safe_name(&version));
-            u.pick(Pick::Save(name), &["mrpack"], move |u, f| {
-                let to = f[0].with_extension("mrpack");
-                let show = to.clone();
-                u.task(
-                    &format!("export:{}", i.id),
-                    t!("Exportar {}", "Export {}", i.name),
-                    move |ctx, p| {
-                        let (i, v, to) = (i.clone(), version.clone(), to.clone());
-                        Box::pin(async move { packs::export_mrpack(&ctx, &i, &v, worlds, &to, &p).await.map(|()| String::new()) })
-                    },
-                    move |u, _| u.toast(0, t!("Modpack exportado.", "Modpack exported."), show.display().to_string()),
-                );
-            });
-        });
+        self.prompt(
+            t!("Exportar {}", "Export {}", i.name),
+            t!(
+                "Los mods de Modrinth van como enlaces; el resto, dentro del fichero.",
+                "Modrinth mods go as links; everything else goes inside the file."
+            ),
+            t!("Versión del modpack", "Modpack version"),
+            "1.0.0",
+            &t!("Elegir dónde", "Choose where"),
+            move |u| {
+                let (version, worlds) = (u.field(), u.app().get_dlg_check());
+                let name = format!("{} {}.mrpack", fsx::safe_name(&i.name), fsx::safe_name(&version));
+                u.pick(Pick::Save(name), &["mrpack"], move |u, f| {
+                    let to = f[0].with_extension("mrpack");
+                    let show = to.clone();
+                    u.task(
+                        &format!("export:{}", i.id),
+                        t!("Exportar {}", "Export {}", i.name),
+                        move |ctx, p| {
+                            let (i, v, to) = (i.clone(), version.clone(), to.clone());
+                            Box::pin(async move { packs::export_mrpack(&ctx, &i, &v, worlds, &to, &p).await.map(|()| String::new()) })
+                        },
+                        move |u, _| u.toast(0, t!("Modpack exportado.", "Modpack exported."), show.display().to_string()),
+                    );
+                });
+            },
+        );
         self.app().set_dlg_check_text(s(t!("Incluir los mundos", "Include the worlds")));
     }
     pub fn inst_delete(self: &Rc<Self>, id: &str) {
@@ -760,7 +869,14 @@ impl Ui {
                 _ => u.again(&Error::Invalid(t!("Escribe un número del 0 al 9.", "Type a number from 0 to 9.")), move |u| run(u, id)),
             }
         }
-        self.prompt(t!("Ranura de {}", "Slot for {}", i.name), t!("Si está ocupada, se intercambian. Con 0 sale de la barra.", "If it's taken, they swap. 0 removes it from the bar."), t!("Del 1 al 9", "From 1 to 9"), &i.slot.to_string(), &t!("Cambiar", "Change"), move |u| run(u, id));
+        self.prompt(
+            t!("Ranura de {}", "Slot for {}", i.name),
+            t!("Si está ocupada, se intercambian. Con 0 sale de la barra.", "If it's taken, they swap. 0 removes it from the bar."),
+            t!("Del 1 al 9", "From 1 to 9"),
+            &i.slot.to_string(),
+            &t!("Cambiar", "Change"),
+            move |u| run(u, id),
+        );
     }
 
     pub fn fold(self: &Rc<Self>, name: &str) {
@@ -801,11 +917,25 @@ impl Ui {
             }
         }
         let then: Then = Box::new(then);
-        self.prompt(t!("Añadir perfil", "Add profile"), t!("De 3 a 16 letras, números o _. Es local: no necesita cuenta.", "3 to 16 letters, numbers or _. It's local: no account needed."), t!("Nombre de jugador", "Player name"), "", &t!("Añadir", "Add"), move |u| run(u, then));
+        self.prompt(
+            t!("Añadir perfil", "Add profile"),
+            t!(
+                "De 3 a 16 letras, números o _. Es local: no necesita cuenta.",
+                "3 to 16 letters, numbers or _. It's local: no account needed."
+            ),
+            t!("Nombre de jugador", "Player name"),
+            "",
+            &t!("Añadir", "Add"),
+            move |u| run(u, then),
+        );
     }
     pub fn profile_menu(self: &Rc<Self>, at: &str) {
         let a = auth::Accounts::load(&self.ctx);
-        let mut v: Vec<(&str, &str, String, &str, bool)> = a.profiles.iter().map(|p| ("profile.use", p.name.as_str(), p.name.clone(), if p.name == a.active { "check" } else { "skins" }, false)).collect();
+        let mut v: Vec<(&str, &str, String, &str, bool)> = a
+            .profiles
+            .iter()
+            .map(|p| ("profile.use", p.name.as_str(), p.name.clone(), if p.name == a.active { "check" } else { "skins" }, false))
+            .collect();
         v.push(("profile.add", "", t!("Añadir perfil", "Add profile"), "plus", false));
         v.push(("page", "skins", t!("Cambiar skin", "Change skin"), "palette", false));
         // Se abre hacia arriba: el botón está al pie.
@@ -840,14 +970,21 @@ impl Ui {
             t!("Libros", "Books"),
             t!("Mesa de trabajo", "Crafting table"),
         ];
-        let icons = names.iter().zip(BLOCKS).map(|(l, b)| g::Pick { id: b.0.into(), label: s(l), icon: decode(b.1).map(|i| to_image(&i)).unwrap_or_default() }).collect();
+        let icons = names
+            .iter()
+            .zip(BLOCKS)
+            .map(|(l, b)| g::Pick { id: b.0.into(), label: s(l), icon: decode(b.1).map(|i| to_image(&i)).unwrap_or_default() })
+            .collect();
         self.app().set_picks(list(icons));
-        let names = [t!("End", "End"), t!("Día", "Day"), t!("Noche", "Night"), t!("Nether", "Nether"), t!("Cueva", "Cave"), t!("Océano", "Ocean")];
+        let names =
+            [t!("End", "End"), t!("Día", "Day"), t!("Noche", "Night"), t!("Nether", "Nether"), t!("Cueva", "Cave"), t!("Océano", "Ocean")];
         let v = names
             .iter()
             .zip(SCENES)
             .map(|(l, e)| {
-                let small = decode(e.1).map(|i| to_image(&image::imageops::resize(&i, 320, 108, image::imageops::FilterType::Nearest))).unwrap_or_default();
+                let small = decode(e.1)
+                    .map(|i| to_image(&image::imageops::resize(&i, 320, 108, image::imageops::FilterType::Nearest)))
+                    .unwrap_or_default();
                 g::Pick { id: e.0.into(), label: s(l), icon: small }
             })
             .collect();
@@ -860,7 +997,19 @@ pub fn loader_choices(all: &[LoaderVersion], betas: bool) -> (Vec<g::Choice>, St
     let v = all
         .iter()
         .filter(|v| betas || v.stable || v.version == best)
-        .map(|v| choice(&v.version, &v.version, if v.version == best { t!("Recomendada", "Recommended") } else if v.stable { String::new() } else { t!("Beta", "Beta") }))
+        .map(|v| {
+            choice(
+                &v.version,
+                &v.version,
+                if v.version == best {
+                    t!("Recomendada", "Recommended")
+                } else if v.stable {
+                    String::new()
+                } else {
+                    t!("Beta", "Beta")
+                },
+            )
+        })
         .collect();
     (v, best)
 }

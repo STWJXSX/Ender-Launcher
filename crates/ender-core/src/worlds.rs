@@ -50,8 +50,13 @@ pub fn list(ctx: &Ctx, i: &Instance) -> Vec<World> {
             };
             let txt = |v: Option<&Value>| if let Some(Value::String(s)) = v { s.clone() } else { String::new() };
             // Las versiones 26.x agrupan la dificultad; las anteriores tienen `hardcore` suelto.
-            let hard = long(d.get("hardcore")) != 0 || matches!(d.get("difficulty_settings"), Some(Value::Compound(c)) if long(c.get("hardcore")) != 0);
-            let mode = if hard { "hardcore" } else { ["survival", "creative", "adventure", "spectator"].get(long(d.get("GameType")) as usize).copied().unwrap_or("survival") };
+            let hard = long(d.get("hardcore")) != 0
+                || matches!(d.get("difficulty_settings"), Some(Value::Compound(c)) if long(c.get("hardcore")) != 0);
+            let mode = if hard {
+                "hardcore"
+            } else {
+                ["survival", "creative", "adventure", "spectator"].get(long(d.get("GameType")) as usize).copied().unwrap_or("survival")
+            };
             let version = if let Some(Value::Compound(c)) = d.get("Version") { txt(c.get("Name")) } else { String::new() };
             let name = Some(txt(d.get("LevelName"))).filter(|n| !n.is_empty()).unwrap_or_else(|| dir.clone());
             World { dir, name, mode: mode.into(), version, last_played: (long(d.get("LastPlayed")).max(0) / 1000) as u64, icon }
@@ -65,7 +70,10 @@ fn world_dir(ctx: &Ctx, i: &Instance, w: &str) -> Result<PathBuf> {
 }
 fn guard(ctx: &Ctx, i: &Instance) -> Result<()> {
     if crate::watch::running(ctx, &i.id).is_some() {
-        return Err(Error::user(t!("El juego está abierto.", "The game is open."), t!("Ciérralo antes de tocar sus mundos.", "Close it before touching its worlds.")));
+        return Err(Error::user(
+            t!("El juego está abierto.", "The game is open."),
+            t!("Ciérralo antes de tocar sus mundos.", "Close it before touching its worlds."),
+        ));
     }
     Ok(())
 }
@@ -105,7 +113,12 @@ pub fn backups(ctx: &Ctx, i: &Instance) -> Vec<Backup> {
             let file = e.file_name().to_string_lossy().into_owned();
             let (world, when) = file.strip_suffix(".zip")?.rsplit_once("__")?;
             let (d, h) = when.split_once('_')?;
-            Some(Backup { world: world.into(), when: format!("{d} {}", h.get(..5)?.replace('-', ":")), size: e.metadata().ok()?.len(), file })
+            Some(Backup {
+                world: world.into(),
+                when: format!("{d} {}", h.get(..5)?.replace('-', ":")),
+                size: e.metadata().ok()?.len(),
+                file,
+            })
         })
         .collect();
     v.sort_by(|a, b| b.when.cmp(&a.when));
@@ -123,9 +136,21 @@ pub fn import(ctx: &Ctx, i: &Instance, zip: &Path, replace: bool) -> Result<()> 
     let _ = std::fs::remove_dir_all(&tmp);
     let r = (|| {
         let files = fsx::unzip(zip, &tmp, |n| Some(n.to_string()))?;
-        let lvl = files.iter().filter(|p| p.file_name().is_some_and(|n| n == "level.dat")).min_by_key(|p| p.components().count()).ok_or_else(|| Error::user(t!("Ese ZIP no contiene un mundo.", "That ZIP has no world inside."), t!("Tiene que llevar un level.dat.", "It must contain a level.dat.")))?;
+        let lvl =
+            files.iter().filter(|p| p.file_name().is_some_and(|n| n == "level.dat")).min_by_key(|p| p.components().count()).ok_or_else(
+                || {
+                    Error::user(
+                        t!("Ese ZIP no contiene un mundo.", "That ZIP has no world inside."),
+                        t!("Tiene que llevar un level.dat.", "It must contain a level.dat."),
+                    )
+                },
+            )?;
         let root = lvl.parent().unwrap_or(&tmp).to_path_buf();
-        let name = if root == tmp { fsx::safe_name(&zip.file_stem().unwrap_or_default().to_string_lossy()) } else { root.file_name().unwrap_or_default().to_string_lossy().into_owned() };
+        let name = if root == tmp {
+            fsx::safe_name(&zip.file_stem().unwrap_or_default().to_string_lossy())
+        } else {
+            root.file_name().unwrap_or_default().to_string_lossy().into_owned()
+        };
         let mut to = saves.join(&name);
         if to.exists() {
             if replace {
@@ -155,7 +180,11 @@ mod tests {
         let (_d, c) = crate::instance::tests::ctx();
         let i = crate::instance::create(&c, Instance { name: "a".into(), ..Default::default() }).unwrap();
         let w = i.game_dir(&c).join("saves/Casa");
-        let data = Value::Compound(HashMap::from([("LevelName".into(), Value::String("Mi casa".into())), ("GameType".into(), Value::Int(1)), ("LastPlayed".into(), Value::Long(1_700_000_000_000))]));
+        let data = Value::Compound(HashMap::from([
+            ("LevelName".into(), Value::String("Mi casa".into())),
+            ("GameType".into(), Value::Int(1)),
+            ("LastPlayed".into(), Value::Long(1_700_000_000_000)),
+        ]));
         let nbt = fastnbt::to_bytes(&HashMap::from([("Data".to_string(), data)])).unwrap();
         let mut gz = flate2::write::GzEncoder::new(vec![], flate2::Compression::fast());
         std::io::Write::write_all(&mut gz, &nbt).unwrap();

@@ -1,6 +1,6 @@
 //! "Buscar el mod culpable": mitades, respetando dependencias, y al final todo como estaba.
-use crate::compat::jar::DepKind;
 use crate::compat::Entry;
+use crate::compat::jar::DepKind;
 use crate::content::{self, Kind, base};
 use crate::instance::Instance;
 use crate::{Ctx, Error, Result, fsx, t};
@@ -48,7 +48,12 @@ fn pick(all: &[Entry], suspects: &[String], i: &Instance) -> Option<BTreeSet<Str
     let h = suspects.len() / 2;
     let halves = [&suspects[..h], &suspects[h..]];
     let singles = suspects.iter().map(std::slice::from_ref);
-    halves.into_iter().chain(singles).filter(|s| !s.is_empty()).map(|s| closure(all, s, i)).find(|c| suspects.iter().any(|s| !c.contains(s)))
+    halves
+        .into_iter()
+        .chain(singles)
+        .filter(|s| !s.is_empty())
+        .map(|s| closure(all, s, i))
+        .find(|c| suspects.iter().any(|s| !c.contains(s)))
 }
 fn apply(ctx: &Ctx, i: &Instance, on: &dyn Fn(&str) -> bool, only: &[String]) -> Result<()> {
     for (f, _) in content::scan_mods(ctx, i) {
@@ -61,7 +66,10 @@ fn apply(ctx: &Ctx, i: &Instance, on: &dyn Fn(&str) -> bool, only: &[String]) ->
 pub fn start(ctx: &Ctx, i: &Instance) -> Result<Next> {
     let original: Vec<String> = content::scan_mods(ctx, i).into_iter().map(|s| s.0).filter(|f| !f.ends_with(".disabled")).collect();
     if original.len() < 2 {
-        return Err(Error::user(t!("Hacen falta al menos dos mods activos.", "At least two enabled mods are needed."), t!("Con uno solo, desactívalo y prueba.", "With just one, disable it and try.")));
+        return Err(Error::user(
+            t!("Hacen falta al menos dos mods activos.", "At least two enabled mods are needed."),
+            t!("Con uno solo, desactívalo y prueba.", "With just one, disable it and try."),
+        ));
     }
     step(ctx, i, State { suspects: original.clone(), original, testing: vec![], round: 0 })
 }
@@ -105,11 +113,19 @@ mod tests {
     #[test]
     fn finds_it_and_restores() {
         let (_d, c) = crate::instance::tests::ctx();
-        let i = crate::instance::create(&c, Instance { name: "a".into(), loader: Loader { kind: LoaderKind::Fabric, version: "1".into() }, ..Default::default() }).unwrap();
+        let i = crate::instance::create(
+            &c,
+            Instance { name: "a".into(), loader: Loader { kind: LoaderKind::Fabric, version: "1".into() }, ..Default::default() },
+        )
+        .unwrap();
         for n in 0..9 {
             // Todos los pares dependen de m1.
             let dep = if n % 2 == 0 { r#","depends":{"m1":"*"}"# } else { "" };
-            std::fs::write(i.mods_dir(&c).join(format!("m{n}.jar")), jar(&[("fabric.mod.json", format!(r#"{{"id":"m{n}","version":"1"{dep}}}"#).as_bytes())])).unwrap();
+            std::fs::write(
+                i.mods_dir(&c).join(format!("m{n}.jar")),
+                jar(&[("fabric.mod.json", format!(r#"{{"id":"m{n}","version":"1"{dep}}}"#).as_bytes())]),
+            )
+            .unwrap();
         }
         for bad in ["m6.jar", "m1.jar", "m3.jar"] {
             let mut n = start(&c, &i).unwrap();

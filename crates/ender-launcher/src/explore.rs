@@ -96,7 +96,8 @@ pub fn blocks(md: &str) -> Vec<(i32, String)> {
 impl Ui {
     pub fn push_targets(self: &Rc<Self>) {
         let h = self.home.borrow();
-        let v: Vec<g::Choice> = h.insts.iter().map(|i| choice(&i.id, &i.name, format!("{} {}", i.minecraft, i.loader.kind.label()))).collect();
+        let v: Vec<g::Choice> =
+            h.insts.iter().map(|i| choice(&i.id, &i.name, format!("{} {}", i.minecraft, i.loader.kind.label()))).collect();
         drop(h);
         let e = self.exg();
         if !v.iter().any(|c| c.id == e.get_target()) {
@@ -162,7 +163,12 @@ impl Ui {
         let ex = self.ex.borrow();
         // Modrinth cuelga los datapacks de las categorías de mods.
         let want = if kind == "datapack" { "mod" } else { &kind };
-        let mut v: Vec<g::Cat> = ex.cats.iter().filter(|c| c.project_type == want && c.header == "categories").map(|c| g::Cat { id: s(&c.name), label: s(cat_name(&c.name)), on: ex.on.contains(&c.name) }).collect();
+        let mut v: Vec<g::Cat> = ex
+            .cats
+            .iter()
+            .filter(|c| c.project_type == want && c.header == "categories")
+            .map(|c| g::Cat { id: s(&c.name), label: s(cat_name(&c.name)), on: ex.on.contains(&c.name) })
+            .collect();
         v.sort_by_key(|c| c.label.to_lowercase());
         self.exg().set_cats(list(v));
     }
@@ -231,9 +237,17 @@ impl Ui {
                     let have = u.ex.borrow().have.clone();
                     let v = r.hits.into_iter().map(|h| Hit { have: have.contains(&h.project_id), h }).collect();
                     u.ex.borrow_mut().offset = offset;
-                    if offset == 0 { u.m().hits.set(v) } else { u.m().hits.extend(v) }
+                    if offset == 0 {
+                        u.m().hits.set(v)
+                    } else {
+                        u.m().hits.extend(v)
+                    }
                     e.set_more((offset + got) < r.total_hits as usize && got > 0);
-                    e.set_total(s(if r.total_hits == 1 { t!("1 resultado", "1 result") } else { t!("{} resultados", "{} results", r.total_hits) }));
+                    e.set_total(s(if r.total_hits == 1 {
+                        t!("1 resultado", "1 result")
+                    } else {
+                        t!("{} resultados", "{} results", r.total_hits)
+                    }));
                 }
                 Err(x) => {
                     let (a, b) = x.explain();
@@ -254,7 +268,11 @@ impl Ui {
                     Content::load(&self.ctx, &i)
                         .items
                         .into_iter()
-                        .filter(|x| x.kind == Kind::DataPack || g.join(x.kind.dir()).join(&x.file).exists() || g.join(x.kind.dir()).join(format!("{}.disabled", x.file)).exists())
+                        .filter(|x| {
+                            x.kind == Kind::DataPack
+                                || g.join(x.kind.dir()).join(&x.file).exists()
+                                || g.join(x.kind.dir()).join(format!("{}.disabled", x.file)).exists()
+                        })
                         .map(|x| x.project)
                         .collect()
                 })
@@ -301,9 +319,19 @@ impl Ui {
                         _ => (vec![], String::new()),
                     };
                     let v = modrinth::versions(&ctx, &p.id, &l, &mc).await?;
-                    let ids: Vec<(String, String)> = v.first().map(|v| v.dependencies.iter().filter_map(|d| d.project_id.clone().map(|p| (p, d.dependency_type.clone()))).collect()).unwrap_or_default();
-                    let names = if ids.is_empty() { vec![] } else { modrinth::projects(&ctx, &ids.iter().map(|x| x.0.clone()).collect::<Vec<_>>()).await.unwrap_or_default() };
-                    let deps: Vec<(String, String, String)> = ids.into_iter().filter_map(|(id, k)| names.iter().find(|n| n.id == id).map(|n| (id, n.title.clone(), k))).collect();
+                    let ids: Vec<(String, String)> = v
+                        .first()
+                        .map(|v| {
+                            v.dependencies.iter().filter_map(|d| d.project_id.clone().map(|p| (p, d.dependency_type.clone()))).collect()
+                        })
+                        .unwrap_or_default();
+                    let names = if ids.is_empty() {
+                        vec![]
+                    } else {
+                        modrinth::projects(&ctx, &ids.iter().map(|x| x.0.clone()).collect::<Vec<_>>()).await.unwrap_or_default()
+                    };
+                    let deps: Vec<(String, String, String)> =
+                        ids.into_iter().filter_map(|(id, k)| names.iter().find(|n| n.id == id).map(|n| (id, n.title.clone(), k))).collect();
                     Ok::<_, Error>((p, v, deps))
                 })
                 .await;
@@ -318,16 +346,27 @@ impl Ui {
             };
             e.set_title(s(&p.title));
             e.set_text(s(&p.description));
-            e.set_stats(s([t!("{} descargas", "{} downloads", count(p.downloads)), t!("actualizado {}", "updated {}", p.updated.get(..10).unwrap_or_default()), p.license.id.clone()].join(" · ")));
+            e.set_stats(s([
+                t!("{} descargas", "{} downloads", count(p.downloads)),
+                t!("actualizado {}", "updated {}", p.updated.get(..10).unwrap_or_default()),
+                p.license.id.clone(),
+            ]
+            .join(" · ")));
             e.set_body(list(blocks(&p.body).into_iter().map(|(kind, x)| g::Doc { kind, text: s(x) }).collect()));
             let mut links = vec![choice(format!("https://modrinth.com/{}/{}", p.project_type, p.slug), "Modrinth", "")];
-            for (l, n) in [(&p.source_url, t!("Código", "Source")), (&p.issues_url, t!("Fallos", "Issues")), (&p.wiki_url, t!("Guía", "Wiki")), (&p.discord_url, "Discord".into())] {
+            for (l, n) in [
+                (&p.source_url, t!("Código", "Source")),
+                (&p.issues_url, t!("Fallos", "Issues")),
+                (&p.wiki_url, t!("Guía", "Wiki")),
+                (&p.discord_url, "Discord".into()),
+            ] {
                 if let Some(l) = l.as_ref().filter(|l| l.starts_with("https://")) {
                     links.push(choice(l, n, ""));
                 }
             }
             e.set_links(list(links));
-            let have: HashSet<String> = u.target().map(|i| Content::load(&u.ctx, &i).items.into_iter().map(|x| x.version_id).collect()).unwrap_or_default();
+            let have: HashSet<String> =
+                u.target().map(|i| Content::load(&u.ctx, &i).items.into_iter().map(|x| x.version_id).collect()).unwrap_or_default();
             e.set_versions(list(v.iter().map(|x| version_row(x, have.contains(&x.id))).collect()));
             e.set_deps(list(
                 deps.into_iter()
@@ -373,7 +412,9 @@ impl Ui {
                             Some(v) => modrinth::version(&ctx, &v).await?,
                             None => {
                                 let all = modrinth::versions(&ctx, &id, &[], "").await?;
-                                all.iter().find(|v| !v.is_pre()).or(all.first()).cloned().ok_or_else(|| Error::user(t!("Este modpack no tiene versiones.", "This modpack has no versions."), ""))?
+                                all.iter().find(|v| !v.is_pre()).or(all.first()).cloned().ok_or_else(|| {
+                                    Error::user(t!("Este modpack no tiene versiones.", "This modpack has no versions."), "")
+                                })?
                             }
                         };
                         let icon = modrinth::project(&ctx, &id).await?.icon_url.unwrap_or_default();
@@ -385,12 +426,25 @@ impl Ui {
             return;
         }
         let Some(i) = self.target() else {
-            self.toast_do(2, t!("Primero hace falta una instancia.", "You need an instance first."), "", &t!("Crear", "Create"), "create.open");
+            self.toast_do(
+                2,
+                t!("Primero hace falta una instancia.", "You need an instance first."),
+                "",
+                &t!("Crear", "Create"),
+                "create.open",
+            );
             return;
         };
         if kind == "mod" {
             if i.loader.kind == LoaderKind::Vanilla {
-                self.toast(2, t!("{} es vanilla y no carga mods.", "{} is vanilla and doesn't load mods.", i.name), t!("Elige otra instancia o ponle un loader en Editar, Versión.", "Pick another instance or give it a loader in Edit, Version."));
+                self.toast(
+                    2,
+                    t!("{} es vanilla y no carga mods.", "{} is vanilla and doesn't load mods.", i.name),
+                    t!(
+                        "Elige otra instancia o ponle un loader en Editar, Versión.",
+                        "Pick another instance or give it a loader in Edit, Version."
+                    ),
+                );
                 return;
             }
             self.plan_for(i, vec![Goal::Install { project: id.into(), version }], false);
@@ -399,7 +453,11 @@ impl Ui {
         let k = Kind::parse(&kind);
         let world = e.get_world().to_string();
         if k == Kind::DataPack && world.is_empty() {
-            self.toast(2, t!("Los datapacks van dentro de un mundo.", "Data packs live inside a world."), t!("{} aún no tiene ninguno.", "{} doesn't have one yet.", i.name));
+            self.toast(
+                2,
+                t!("Los datapacks van dentro de un mundo.", "Data packs live inside a world."),
+                t!("{} aún no tiene ninguno.", "{} doesn't have one yet.", i.name),
+            );
             return;
         }
         let (id, j) = (id.to_string(), i.clone());
@@ -413,7 +471,12 @@ impl Ui {
                     let l: &[&str] = if k == Kind::DataPack { &["datapack"] } else { &[] };
                     let v = match version {
                         Some(v) => modrinth::version(&ctx, &v).await?,
-                        None => modrinth::versions(&ctx, &id, l, &i.minecraft).await?.into_iter().next().ok_or_else(|| Error::user(t!("No hay versión para Minecraft {}.", "There's no version for Minecraft {}.", i.minecraft), t!("Prueba con otro.", "Try another one.")))?,
+                        None => modrinth::versions(&ctx, &id, l, &i.minecraft).await?.into_iter().next().ok_or_else(|| {
+                            Error::user(
+                                t!("No hay versión para Minecraft {}.", "There's no version for Minecraft {}.", i.minecraft),
+                                t!("Prueba con otro.", "Try another one."),
+                            )
+                        })?,
                     };
                     let pr = modrinth::project(&ctx, &id).await?;
                     content::install_simple(&ctx, &i, k, &world, &v, &pr.title, pr.icon_url.as_deref().unwrap_or_default(), &p).await?;
@@ -439,13 +502,27 @@ impl Ui {
             return;
         }
         if i.loader.kind == LoaderKind::Vanilla {
-            self.toast(2, t!("Vanilla no carga shaders.", "Vanilla doesn't load shaders."), t!("Ponle Fabric a la instancia en Editar, Versión, e instala Iris.", "Give the instance Fabric in Edit, Version, and install Iris."));
+            self.toast(
+                2,
+                t!("Vanilla no carga shaders.", "Vanilla doesn't load shaders."),
+                t!(
+                    "Ponle Fabric a la instancia en Editar, Versión, e instala Iris.",
+                    "Give the instance Fabric in Edit, Version, and install Iris."
+                ),
+            );
             return;
         }
         let project = if i.loader.kind == LoaderKind::Forge { "oculus" } else { "iris" };
         let name = if project == "iris" { "Iris" } else { "Oculus" };
         let i = i.clone();
-        self.confirm(t!("Falta {}", "{} is missing", name), t!("Sin {} los shaders no se cargan.", "Shaders don't load without {}.", name), vec![], &t!("Instalar {}", "Install {}", name), false, move |u| u.plan_for(i, vec![Goal::Install { project: project.into(), version: None }], false));
+        self.confirm(
+            t!("Falta {}", "{} is missing", name),
+            t!("Sin {} los shaders no se cargan.", "Shaders don't load without {}.", name),
+            vec![],
+            &t!("Instalar {}", "Install {}", name),
+            false,
+            move |u| u.plan_for(i, vec![Goal::Install { project: project.into(), version: None }], false),
+        );
     }
 }
 fn cat_name(id: &str) -> String {
@@ -517,7 +594,9 @@ fn cat_name(id: &str) -> String {
 mod tests {
     #[test]
     fn markdown_without_html() {
-        let b = super::blocks("# Título\n\nHola **mundo** <script>x()</script> [enlace](https://a)\n\n- uno\n- dos\n\n```\ncódigo\n```\n<img src=x onerror=y>");
+        let b = super::blocks(
+            "# Título\n\nHola **mundo** <script>x()</script> [enlace](https://a)\n\n- uno\n- dos\n\n```\ncódigo\n```\n<img src=x onerror=y>",
+        );
         assert_eq!(b[0], (1, "Título".into()));
         assert!(b[1].1.starts_with("Hola mundo") && b[1].1.ends_with("enlace"));
         assert_eq!(b[2..4], [(3, "uno".into()), (3, "dos".into())]);

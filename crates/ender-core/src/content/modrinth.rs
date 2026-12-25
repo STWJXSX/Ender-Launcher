@@ -95,7 +95,11 @@ pub struct Dependency {
 }
 impl Version {
     pub fn file(&self) -> Result<&File> {
-        self.files.iter().find(|f| f.primary).or(self.files.first()).ok_or_else(|| Error::Invalid(t!("La versión {} no tiene ficheros.", "Version {} has no files.", self.version_number)))
+        self.files
+            .iter()
+            .find(|f| f.primary)
+            .or(self.files.first())
+            .ok_or_else(|| Error::Invalid(t!("La versión {} no tiene ficheros.", "Version {} has no files.", self.version_number)))
     }
     /// `version_type` no es de fiar solo: también cuenta lo que diga el número.
     pub fn is_pre(&self) -> bool {
@@ -137,7 +141,9 @@ pub const PAGE: usize = 40;
 pub async fn search(ctx: &Ctx, q: &Query) -> Result<Search> {
     let facets = url_encode(&serde_json::to_string(&q.facets())?);
     let sort = if q.sort.is_empty() { "relevance" } else { &q.sort };
-    ctx.http.json(&format!("{API}/search?query={}&facets={facets}&index={sort}&offset={}&limit={PAGE}", url_encode(&q.text), q.offset), SHORT).await
+    ctx.http
+        .json(&format!("{API}/search?query={}&facets={facets}&index={sort}&offset={}&limit={PAGE}", url_encode(&q.text), q.offset), SHORT)
+        .await
 }
 pub async fn project(ctx: &Ctx, id: &str) -> Result<Project> {
     ctx.http.json(&format!("{API}/project/{}", url_encode(id)), SHORT).await
@@ -168,14 +174,28 @@ pub async fn version(ctx: &Ctx, id: &str) -> Result<Version> {
 pub async fn identify(ctx: &Ctx, sha1: &[String]) -> Result<HashMap<String, Version>> {
     let mut out = HashMap::new();
     for c in sha1.chunks(400) {
-        out.extend(ctx.http.post_json::<HashMap<String, Version>>(&format!("{API}/version_files"), &serde_json::json!({"hashes": c, "algorithm": "sha1"})).await?);
+        out.extend(
+            ctx.http
+                .post_json::<HashMap<String, Version>>(
+                    &format!("{API}/version_files"),
+                    &serde_json::json!({"hashes": c, "algorithm": "sha1"}),
+                )
+                .await?,
+        );
     }
     Ok(out)
 }
 pub async fn updates(ctx: &Ctx, sha1: &[String], loaders: &[&str], mc: &str) -> Result<HashMap<String, Version>> {
     let mut out = HashMap::new();
     for c in sha1.chunks(400) {
-        out.extend(ctx.http.post_json::<HashMap<String, Version>>(&format!("{API}/version_files/update"), &serde_json::json!({"hashes": c, "algorithm": "sha1", "loaders": loaders, "game_versions": [mc]})).await?);
+        out.extend(
+            ctx.http
+                .post_json::<HashMap<String, Version>>(
+                    &format!("{API}/version_files/update"),
+                    &serde_json::json!({"hashes": c, "algorithm": "sha1", "loaders": loaders, "game_versions": [mc]}),
+                )
+                .await?,
+        );
     }
     Ok(out)
 }
@@ -195,8 +215,12 @@ mod tests {
     use super::*;
     #[test]
     fn facets() {
-        let q = Query { kind: "mod".into(), loaders: vec!["quilt".into(), "fabric".into()], minecraft: "1.21.1".into(), ..Default::default() };
-        assert_eq!(serde_json::to_string(&q.facets()).unwrap(), r#"[["project_type:mod"],["versions:1.21.1"],["categories:quilt","categories:fabric"]]"#);
+        let q =
+            Query { kind: "mod".into(), loaders: vec!["quilt".into(), "fabric".into()], minecraft: "1.21.1".into(), ..Default::default() };
+        assert_eq!(
+            serde_json::to_string(&q.facets()).unwrap(),
+            r#"[["project_type:mod"],["versions:1.21.1"],["categories:quilt","categories:fabric"]]"#
+        );
     }
     #[test]
     fn pre_by_number() {

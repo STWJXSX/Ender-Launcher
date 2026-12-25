@@ -27,7 +27,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         None => {
             let v = loaders::versions(&ctx, kind, mc).await?;
             let version = loaders::default_version(&v).map(|v| v.version.clone()).unwrap_or_default();
-            instance::create(&ctx, Instance { name: name.clone(), minecraft: mc.clone(), loader: Loader { kind, version }, ..Default::default() })?
+            instance::create(
+                &ctx,
+                Instance { name: name.clone(), minecraft: mc.clone(), loader: Loader { kind, version }, ..Default::default() },
+            )?
         }
     };
     let p = Progress::default();
@@ -41,8 +44,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("  sin resolver: {:?}", plan.unresolved);
         resolve::apply(&ctx, &i, &plan, "", &p).await?;
         let c = ctx.clone();
-        let left = ender_core::compat::diagnose(&ender_core::content::entries(&ender_core::content::scan_mods(&c, &i)), &ender_core::content::env(&c, &i));
-        println!("  problemas: {:?}", left.iter().filter(|p| p.level != ender_core::compat::Level::Info).map(|p| &p.title).collect::<Vec<_>>());
+        let left = ender_core::compat::diagnose(
+            &ender_core::content::entries(&ender_core::content::scan_mods(&c, &i)),
+            &ender_core::content::env(&c, &i),
+        );
+        println!(
+            "  problemas: {:?}",
+            left.iter().filter(|p| p.level != ender_core::compat::Level::Info).map(|p| &p.title).collect::<Vec<_>>()
+        );
     }
     let job = launch::prepare(&ctx, &i, launch::Quick::None, &p).await?;
     println!("{name} ({}): preparado en {:.1}s", i.loader.version, t.elapsed().as_secs_f32());
@@ -54,7 +63,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let marks = ["Sound engine started", "OpenAL initialized", "SoundSystem", "Starting up SoundSystem", "Narrator library"];
     let ok = loop {
         tokio::time::sleep(Duration::from_millis(500)).await;
-        let log = std::fs::read_to_string(i.dir(&ctx).join("logs/output.log")).unwrap_or_default() + &std::fs::read_to_string(i.game_dir(&ctx).join("logs/latest.log")).unwrap_or_default();
+        let log = std::fs::read_to_string(i.dir(&ctx).join("logs/output.log")).unwrap_or_default()
+            + &std::fs::read_to_string(i.game_dir(&ctx).join("logs/latest.log")).unwrap_or_default();
         if let Some(m) = marks.iter().find(|m| log.contains(**m)) {
             break Some(*m);
         }
@@ -63,7 +73,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     };
     println!("{name}: pid {pid}, {} en {:.1}s", ok.map_or("NO LLEGÓ AL MENÚ".into(), |m| format!("menú ({m})")), t.elapsed().as_secs_f32());
-    let rss = |pid: u32| std::fs::read_to_string(format!("/proc/{pid}/status")).unwrap_or_default().lines().find(|l| l.starts_with("VmRSS")).map(String::from);
+    let rss = |pid: u32| {
+        std::fs::read_to_string(format!("/proc/{pid}/status"))
+            .unwrap_or_default()
+            .lines()
+            .find(|l| l.starts_with("VmRSS"))
+            .map(String::from)
+    };
     if let Some(r) = watch::running(&ctx, &i.id) {
         println!("  vigilante {:?} · juego {:?}", rss(r.watcher), rss(r.game));
     }
@@ -78,7 +94,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("  salida: {:?} · tiempo jugado {}s", watch::last_exit(&ctx, &i.id), instance::load(&ctx, &i.id)?.playtime_seconds);
     if ok.is_none() {
         let r = ender_core::crash::analyze(&ctx, &i);
-        println!("  causas: {:?}\n{}", r.causes, r.text.lines().rev().take(25).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n"));
+        println!(
+            "  causas: {:?}\n{}",
+            r.causes,
+            r.text.lines().rev().take(25).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n")
+        );
     }
     Ok(())
 }

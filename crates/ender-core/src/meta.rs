@@ -188,7 +188,11 @@ pub struct Platform {
 }
 impl Platform {
     pub fn current() -> Self {
-        let version = if cfg!(windows) { sysinfo::System::kernel_version().map(|b| if b.contains('.') { b } else { format!("10.0.{b}") }) } else { sysinfo::System::kernel_version() };
+        let version = if cfg!(windows) {
+            sysinfo::System::kernel_version().map(|b| if b.contains('.') { b } else { format!("10.0.{b}") })
+        } else {
+            sysinfo::System::kernel_version()
+        };
         Platform { os: if cfg!(windows) { "windows" } else { "linux" }, arch: "x86_64", version: version.unwrap_or_default() }
     }
     pub fn sep(&self) -> char {
@@ -212,7 +216,8 @@ impl OsRule {
 /// Sin reglas se permite; con reglas se parte de "no" y gana la última que coincida.
 pub fn allowed(rules: &[Rule], p: &Platform, features: &HashSet<&str>) -> bool {
     rules.iter().fold(rules.is_empty(), |acc, r| {
-        let hit = r.os.as_ref().is_none_or(|o| o.matches(p)) && r.features.as_ref().is_none_or(|f| f.iter().all(|(k, v)| features.contains(k.as_str()) == *v));
+        let hit = r.os.as_ref().is_none_or(|o| o.matches(p))
+            && r.features.as_ref().is_none_or(|f| f.iter().all(|(k, v)| features.contains(k.as_str()) == *v));
         if hit { r.action == "allow" } else { acc }
     })
 }
@@ -352,7 +357,10 @@ pub async fn ensure_vanilla(ctx: &Ctx, mc: &str) -> Result<PathBuf> {
     if !file.exists() {
         let m = Manifest::get(ctx).await?;
         let v = m.find(mc).ok_or_else(|| {
-            Error::user(t!("Minecraft {} no existe.", "Minecraft {} doesn't exist.", mc), t!("Elige otra versión en la pestaña Versión.", "Pick another version in the Version tab."))
+            Error::user(
+                t!("Minecraft {} no existe.", "Minecraft {} doesn't exist.", mc),
+                t!("Elige otra versión en la pestaña Versión.", "Pick another version in the Version tab."),
+            )
         })?;
         ctx.http.download(&Download::new(&v.url, &file).sha1(v.sha1.clone()), &crate::Progress::default()).await?;
     }
@@ -405,7 +413,9 @@ pub(crate) mod tests {
     }
     #[test]
     fn child_wins_but_keeps_natives() {
-        let child: VersionJson = serde_json::from_str(r#"{"id":"c","inheritsFrom":"1.21.1","mainClass":"X","libraries":[{"name":"org.lwjgl:lwjgl:9.9"}]}"#).unwrap();
+        let child: VersionJson =
+            serde_json::from_str(r#"{"id":"c","inheritsFrom":"1.21.1","mainClass":"X","libraries":[{"name":"org.lwjgl:lwjgl:9.9"}]}"#)
+                .unwrap();
         let v = child.inherit(fixture("1.21.1.json"));
         assert_eq!(v.libraries[0].name, "org.lwjgl:lwjgl:9.9");
         assert_eq!(v.libraries.iter().filter(|l| l.name.starts_with("org.lwjgl:lwjgl:") && !l.name.contains("natives")).count(), 1);

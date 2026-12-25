@@ -32,7 +32,12 @@ pub fn states(ctx: &Ctx, i: &Instance) -> Vec<State> {
         .into_iter()
         .map(|module| {
             let r = rows.iter().find(|r| c.get(Kind::Mod, &r.file).is_some_and(|x| x.module.split(',').any(|m| m == module.id)));
-            State { file: r.map(|r| r.file.clone()).unwrap_or_default(), on: r.is_some_and(|r| r.enabled), by: r.map(|r| r.item.title.clone()).unwrap_or_default(), module }
+            State {
+                file: r.map(|r| r.file.clone()).unwrap_or_default(),
+                on: r.is_some_and(|r| r.enabled),
+                by: r.map(|r| r.item.title.clone()).unwrap_or_default(),
+                module,
+            }
         })
         .collect()
 }
@@ -57,7 +62,9 @@ pub async fn set(ctx: &Ctx, i: &Instance, id: &str, on: bool, p: &Progress) -> R
         let Some(first) = v.first() else { continue };
         // Si el usuario ya lo tenía, solo se marca.
         let mut c = Content::load(ctx, i);
-        if let Some(x) = c.items.iter_mut().find(|x| x.kind == Kind::Mod && x.project == first.project_id && i.mods_dir(ctx).join(&x.file).exists()) {
+        if let Some(x) =
+            c.items.iter_mut().find(|x| x.kind == Kind::Mod && x.project == first.project_id && i.mods_dir(ctx).join(&x.file).exists())
+        {
             x.module = if x.module.is_empty() { id.into() } else { format!("{},{id}", x.module) };
             return c.save(ctx, i);
         }
@@ -66,12 +73,21 @@ pub async fn set(ctx: &Ctx, i: &Instance, id: &str, on: bool, p: &Progress) -> R
             return resolve::apply(ctx, i, &plan, id, p).await;
         }
     }
-    Err(Error::user(t!("{} no está disponible para {} {}.", "{} isn't available for {} {}.", name, i.loader.kind.label(), i.minecraft), t!("Prueba con otra versión de Minecraft u otro loader.", "Try another Minecraft version or loader.")))
+    Err(Error::user(
+        t!("{} no está disponible para {} {}.", "{} isn't available for {} {}.", name, i.loader.kind.label(), i.minecraft),
+        t!("Prueba con otra versión de Minecraft u otro loader.", "Try another Minecraft version or loader."),
+    ))
 }
 
 /// Jars propios en `client-mods/`: se enlazan a la instancia con su interruptor.
 pub fn own(ctx: &Ctx) -> Vec<String> {
-    let mut v: Vec<_> = std::fs::read_dir(ctx.paths.client_mods()).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.ends_with(".jar")).collect();
+    let mut v: Vec<_> = std::fs::read_dir(ctx.paths.client_mods())
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| n.ends_with(".jar"))
+        .collect();
     v.sort();
     v
 }
@@ -84,7 +100,10 @@ pub fn set_own(ctx: &Ctx, i: &Instance, file: &str, on: bool) -> Result<()> {
     if on {
         let info = crate::compat::jar::read_jar(&src)?;
         if info.mods(i.loader.kind).is_empty() {
-            return Err(Error::user(t!("{} no es para {}.", "{} isn't for {}.", file, i.loader.kind.label()), t!("Actívalo en una instancia con su loader.", "Enable it in an instance with its loader.")));
+            return Err(Error::user(
+                t!("{} no es para {}.", "{} isn't for {}.", file, i.loader.kind.label()),
+                t!("Actívalo en una instancia con su loader.", "Enable it in an instance with its loader."),
+            ));
         }
         fsx::link_or_copy(&src, &dst)
     } else if dst.exists() {

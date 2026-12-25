@@ -37,7 +37,13 @@ pub fn server_model(u: &Rc<Ui>) -> Rc<Lazy<Srv, g::Server>> {
             Some(Ok(s)) if !s.icon.is_empty() => &s.icon,
             _ => &x.s.icon,
         };
-        let mut r = g::Server { at: x.at as i32, name: s(&x.s.name), ip: s(&x.s.ip), icon: decode(png).map(|i| to_image(&i)).unwrap_or_else(|| img(&Src::Block("grass".into()))), ..Default::default() };
+        let mut r = g::Server {
+            at: x.at as i32,
+            name: s(&x.s.name),
+            ip: s(&x.s.ip),
+            icon: decode(png).map(|i| to_image(&i)).unwrap_or_else(|| img(&Src::Block("grass".into()))),
+            ..Default::default()
+        };
         match &x.st {
             None => r.text = s(t!("Preguntando", "Asking")),
             Some(Err(())) => {
@@ -59,7 +65,16 @@ pub fn shot_model(u: &Rc<Ui>) -> Rc<Lazy<ShotRow, g::ShotLine>> {
         ShotRow::Head(h) => g::ShotLine { head: s(h), ..Default::default() },
         ShotRow::Shots(v) => {
             let one = |n: usize| {
-                v.get(n).map_or_else(|| g::Shot { empty: true, ..Default::default() }, |x| g::Shot { path: s(x.path.to_string_lossy()), title: s(&x.instance_name), line: s(shot_line(x)), thumb: img(&Src::Thumb(x.path.clone(), 320, 180)), empty: false })
+                v.get(n).map_or_else(
+                    || g::Shot { empty: true, ..Default::default() },
+                    |x| g::Shot {
+                        path: s(x.path.to_string_lossy()),
+                        title: s(&x.instance_name),
+                        line: s(shot_line(x)),
+                        thumb: img(&Src::Thumb(x.path.clone(), 320, 180)),
+                        empty: false,
+                    },
+                )
             };
             g::ShotLine { head: "".into(), a: one(0), b: one(1), c: one(2), d: one(3) }
         }
@@ -82,7 +97,12 @@ impl Ui {
             let im = skin::load(&self.ctx, n);
             g::Skin { file: s(n), name: s(n.trim_end_matches(".png")), face: to_image(&skin::face(&im)), on: *n == p.skin }
         };
-        let mut v = vec![g::Skin { file: "".into(), name: s(t!("De serie", "Default")), face: to_image(&skin::face(&skin::load(&self.ctx, ""))), on: p.skin.is_empty() }];
+        let mut v = vec![g::Skin {
+            file: "".into(),
+            name: s(t!("De serie", "Default")),
+            face: to_image(&skin::face(&skin::load(&self.ctx, ""))),
+            on: p.skin.is_empty(),
+        }];
         v.extend(skins.iter().map(row));
         l.set_skins(list(v));
         let mut c = vec![g::Skin { file: "".into(), name: s(t!("Sin capa", "No cape")), on: p.cape.is_empty(), ..Default::default() }];
@@ -91,7 +111,12 @@ impl Ui {
             // Cara exterior de la capa: 10×16 desde (1,1), a la escala de la imagen.
             let k = (im.width() / 64).max(1);
             let front = image::imageops::crop_imm(&im, k, k, 10 * k, 16 * k).to_image();
-            g::Skin { file: s(n), name: s(n.trim_start_matches("cape-").trim_end_matches(".png")), face: to_image(&front), on: *n == p.cape }
+            g::Skin {
+                file: s(n),
+                name: s(n.trim_start_matches("cape-").trim_end_matches(".png")),
+                face: to_image(&front),
+                on: *n == p.cape,
+            }
         }));
         l.set_capes(list(c));
         l.set_slim(p.slim);
@@ -152,7 +177,13 @@ impl Ui {
         }
     }
     pub fn skin_menu(self: &Rc<Self>, f: &str, at: &str) {
-        self.menu(at, vec![("skin.export", f, t!("Guardar como", "Save as"), "upload", false), ("skin.delete", f, t!("Borrar", "Delete"), "trash", true)]);
+        self.menu(
+            at,
+            vec![
+                ("skin.export", f, t!("Guardar como", "Save as"), "upload", false),
+                ("skin.delete", f, t!("Borrar", "Delete"), "trash", true),
+            ],
+        );
     }
     pub fn skin_export(self: &Rc<Self>, f: &str) {
         let f = f.to_string();
@@ -165,21 +196,28 @@ impl Ui {
     }
     pub fn skin_delete(self: &Rc<Self>, f: &str) {
         let f = f.to_string();
-        self.confirm(t!("¿Borrar esta skin?", "Delete this skin?"), t!("Irá a la papelera.", "It goes to the trash."), vec![], &t!("Borrar", "Delete"), true, move |u| {
-            let mut a = auth::Accounts::load(&u.ctx);
-            for p in &mut a.profiles {
-                if p.skin == f {
-                    (p.skin, p.slim) = (String::new(), false);
+        self.confirm(
+            t!("¿Borrar esta skin?", "Delete this skin?"),
+            t!("Irá a la papelera.", "It goes to the trash."),
+            vec![],
+            &t!("Borrar", "Delete"),
+            true,
+            move |u| {
+                let mut a = auth::Accounts::load(&u.ctx);
+                for p in &mut a.profiles {
+                    if p.skin == f {
+                        (p.skin, p.slim) = (String::new(), false);
+                    }
+                    if p.cape == f {
+                        p.cape.clear();
+                    }
                 }
-                if p.cape == f {
-                    p.cape.clear();
-                }
-            }
-            let r = a.save(&u.ctx).and_then(|()| fsx::trash(&skin::path(&u.ctx, &f)));
-            u.ok(r);
-            u.push_player();
-            u.load_skins();
-        });
+                let r = a.save(&u.ctx).and_then(|()| fsx::trash(&skin::path(&u.ctx, &f)));
+                u.ok(r);
+                u.push_player();
+                u.load_skins();
+            },
+        );
     }
 
     // --- Servidores ------------------------------------------------------------------
@@ -236,11 +274,18 @@ impl Ui {
     }
     pub fn server_remove(self: &Rc<Self>, at: &str, name: &str) {
         let (Some(i), Ok(at)) = (self.inst(&self.libg().get_servers_of()), at.parse::<usize>()) else { return };
-        self.confirm(t!("¿Quitar {}?", "Remove {}?", name), t!("Sale de la lista multijugador de esta instancia.", "It leaves this instance's multiplayer list."), vec![], &t!("Quitar", "Remove"), true, move |u| {
-            let r = servers::remove(&u.ctx, &i, at);
-            u.ok(r);
-            u.load_servers();
-        });
+        self.confirm(
+            t!("¿Quitar {}?", "Remove {}?", name),
+            t!("Sale de la lista multijugador de esta instancia.", "It leaves this instance's multiplayer list."),
+            vec![],
+            &t!("Quitar", "Remove"),
+            true,
+            move |u| {
+                let r = servers::remove(&u.ctx, &i, at);
+                u.ok(r);
+                u.load_servers();
+            },
+        );
     }
     pub fn server_join(self: &Rc<Self>, ip: &str) {
         let id = self.libg().get_servers_of().to_string();
@@ -294,7 +339,11 @@ impl Ui {
         self.app().set_dialog("shot".into());
         let (u, want) = (self.clone(), path.to_string());
         self.go(async move {
-            let im = u.disk(move |_| image::open(&x.path).ok().map(|i| if i.width() > 1920 { i.thumbnail(1920, 1200).to_rgba8() } else { i.to_rgba8() })).await;
+            let im = u
+                .disk(move |_| {
+                    image::open(&x.path).ok().map(|i| if i.width() > 1920 { i.thumbnail(1920, 1200).to_rgba8() } else { i.to_rgba8() })
+                })
+                .await;
             // La captura grande no entra en la caché: se suelta al cerrar.
             if let Some(im) = im.filter(|_| u.libg().get_shot_path() == want.as_str()) {
                 u.libg().set_shot(to_image(&im));
@@ -317,7 +366,10 @@ impl Ui {
         self.go(async move {
             if let Some(im) = u.disk(move |_| image::open(p).ok().map(|i| i.to_rgba8())).await {
                 let (w, h) = (im.width() as usize, im.height() as usize);
-                u.clipboard(|c| c.set_image(arboard::ImageData { width: w, height: h, bytes: im.into_raw().into() }), t!("Captura copiada.", "Screenshot copied."));
+                u.clipboard(
+                    |c| c.set_image(arboard::ImageData { width: w, height: h, bytes: im.into_raw().into() }),
+                    t!("Captura copiada.", "Screenshot copied."),
+                );
             }
         });
     }
@@ -330,11 +382,18 @@ impl Ui {
     }
     pub fn shot_delete(self: &Rc<Self>, p: &str) {
         let p = std::path::PathBuf::from(p);
-        self.confirm(t!("¿Borrar esta captura?", "Delete this screenshot?"), t!("Irá a la papelera.", "It goes to the trash."), vec![], &t!("Borrar", "Delete"), true, move |u| {
-            let r = fsx::trash(&p);
-            u.ok(r);
-            u.load_shots();
-        });
+        self.confirm(
+            t!("¿Borrar esta captura?", "Delete this screenshot?"),
+            t!("Irá a la papelera.", "It goes to the trash."),
+            vec![],
+            &t!("Borrar", "Delete"),
+            true,
+            move |u| {
+                let r = fsx::trash(&p);
+                u.ok(r);
+                u.load_shots();
+            },
+        );
     }
 
     // --- Fallos --------------------------------------------------------------------------
@@ -349,9 +408,14 @@ impl Ui {
         let u = self.clone();
         self.go(async move {
             let j = i.clone();
-            let (r, crashed) = u.disk(move |ctx| (crash::analyze(ctx, &j), ender_core::watch::last_exit(ctx, &j.id).is_some_and(|e| e.crashed))).await;
+            let (r, crashed) =
+                u.disk(move |ctx| (crash::analyze(ctx, &j), ender_core::watch::last_exit(ctx, &j.id).is_some_and(|e| e.crashed))).await;
             let l = u.libg();
-            l.set_crash_title(s(if crashed { t!("{} se cerró por un fallo", "{} crashed", i.name) } else { t!("Última partida de {}", "Latest session of {}", i.name) }));
+            l.set_crash_title(s(if crashed {
+                t!("{} se cerró por un fallo", "{} crashed", i.name)
+            } else {
+                t!("Última partida de {}", "Latest session of {}", i.name)
+            }));
             // Si terminó bien, no se inventa un fallo: solo se enseña lo que dice el registro.
             let causes = r
                 .causes
@@ -387,7 +451,10 @@ impl Ui {
     }
     pub fn crash_fix(self: &Rc<Self>, n: usize) {
         let id = self.libg().get_crash_id().to_string();
-        let Some((fix, file)) = self.lib.borrow().report.as_ref().and_then(|r| r.causes.get(n)).map(|c| (c.fix.clone(), c.file.clone())) else { return };
+        let Some((fix, file)) = self.lib.borrow().report.as_ref().and_then(|r| r.causes.get(n)).map(|c| (c.fix.clone(), c.file.clone()))
+        else {
+            return;
+        };
         let Ok(i) = instance::load(&self.ctx, &id) else { return };
         match fix.as_str() {
             "memory" | "jvm" => self.edit(&id, "perf"),
@@ -404,7 +471,11 @@ impl Ui {
             "mod" if !file.is_empty() => {
                 let r = content::set_enabled(&self.ctx, &i, Kind::Mod, &file, false);
                 if self.ok(r).is_some() {
-                    self.toast(0, t!("{} está desactivado.", "{} is disabled.", file), t!("Prueba a jugar otra vez.", "Try playing again."));
+                    self.toast(
+                        0,
+                        t!("{} está desactivado.", "{} is disabled.", file),
+                        t!("Prueba a jugar otra vez.", "Try playing again."),
+                    );
                     self.check_selected();
                 }
             }
@@ -416,7 +487,12 @@ impl Ui {
         match bisect::current(&self.ctx, i) {
             Some(b) => {
                 l.set_bisect(b.round as i32);
-                l.set_bisect_text(s(t!("Quedan {} sospechosos. Ahora hay {} mods activos. Juega y di si falla.", "{} suspects left. {} mods are enabled now. Play and say whether it fails.", b.suspects.len(), b.testing.len())));
+                l.set_bisect_text(s(t!(
+                    "Quedan {} sospechosos. Ahora hay {} mods activos. Juega y di si falla.",
+                    "{} suspects left. {} mods are enabled now. Play and say whether it fails.",
+                    b.suspects.len(),
+                    b.testing.len()
+                )));
             }
             None => l.set_bisect(0),
         }
@@ -440,13 +516,25 @@ impl Ui {
             Some(bisect::Next::Culprit(files)) => {
                 self.push_bisect(&i);
                 let rows = content::rows(&self.ctx, &i, Kind::Mod, &i.mods_dir(&self.ctx));
-                let names: Vec<String> = files.iter().map(|f| rows.iter().find(|r| r.item.file == *f).map_or(f.clone(), |r| r.item.title.clone())).collect();
-                let title = if names.len() == 1 { t!("El culpable es {}", "The culprit is {}", names[0]) } else { t!("El fallo está entre estos mods", "The problem is among these mods") };
-                self.confirm(title, t!("Tus mods ya están como al principio. ¿Lo desactivo?", "Your mods are already back as they were. Disable it?"), if names.len() > 1 { names } else { vec![] }, &t!("Desactivar", "Disable"), false, move |u| {
-                    let r = files.iter().try_for_each(|f| content::set_enabled(&u.ctx, &i, Kind::Mod, f, false).map(|_| ()));
-                    u.ok(r);
-                    u.check_selected();
-                });
+                let names: Vec<String> =
+                    files.iter().map(|f| rows.iter().find(|r| r.item.file == *f).map_or(f.clone(), |r| r.item.title.clone())).collect();
+                let title = if names.len() == 1 {
+                    t!("El culpable es {}", "The culprit is {}", names[0])
+                } else {
+                    t!("El fallo está entre estos mods", "The problem is among these mods")
+                };
+                self.confirm(
+                    title,
+                    t!("Tus mods ya están como al principio. ¿Lo desactivo?", "Your mods are already back as they were. Disable it?"),
+                    if names.len() > 1 { names } else { vec![] },
+                    &t!("Desactivar", "Disable"),
+                    false,
+                    move |u| {
+                        let r = files.iter().try_for_each(|f| content::set_enabled(&u.ctx, &i, Kind::Mod, f, false).map(|_| ()));
+                        u.ok(r);
+                        u.check_selected();
+                    },
+                );
             }
             None => {}
         }

@@ -9,7 +9,12 @@ use std::path::{Path, PathBuf};
 pub const DEFAULT: &[u8] = include_bytes!("../data/default-skin.png");
 
 pub fn decode(b: &[u8]) -> Result<RgbaImage> {
-    let bad = || Error::user(t!("Ese PNG no es una skin.", "That PNG isn't a skin."), t!("Tiene que medir 64×64 o 64×32.", "It must be 64×64 or 64×32."));
+    let bad = || {
+        Error::user(
+            t!("Ese PNG no es una skin.", "That PNG isn't a skin."),
+            t!("Tiene que medir 64×64 o 64×32.", "It must be 64×64 or 64×32."),
+        )
+    };
     let im = image::load_from_memory_with_format(b, image::ImageFormat::Png).map_err(|_| bad())?.to_rgba8();
     match im.dimensions() {
         (64, 64) => Ok(im),
@@ -23,7 +28,8 @@ fn upgrade(im: &RgbaImage) -> RgbaImage {
     image::imageops::replace(&mut o, im, 0, 0);
     for (sx, sy, dx, dy) in [(0, 16, 16, 48), (40, 16, 32, 48)] {
         // (u, v, ancho) de cada cara; las laterales se intercambian al reflejar.
-        for (a, b, w, y, h) in [(4, 4, 4, 0, 4), (8, 8, 4, 0, 4), (0, 8, 4, 4, 12), (4, 4, 4, 4, 12), (8, 0, 4, 4, 12), (12, 12, 4, 4, 12)] {
+        for (a, b, w, y, h) in [(4, 4, 4, 0, 4), (8, 8, 4, 0, 4), (0, 8, 4, 4, 12), (4, 4, 4, 4, 12), (8, 0, 4, 4, 12), (12, 12, 4, 4, 12)]
+        {
             for yy in 0..h {
                 for xx in 0..w {
                     let p = *im.get_pixel(sx + a + xx, sy + y + yy);
@@ -39,7 +45,13 @@ pub fn looks_slim(im: &RgbaImage) -> bool {
     im.height() == 64 && (20..32).all(|y| im.get_pixel(54, y)[3] == 0)
 }
 pub fn list(ctx: &Ctx) -> Vec<String> {
-    let mut v: Vec<String> = std::fs::read_dir(ctx.paths.skins()).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.ends_with(".png") && !n.starts_with("capa-")).collect();
+    let mut v: Vec<String> = std::fs::read_dir(ctx.paths.skins())
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| n.ends_with(".png") && !n.starts_with("capa-"))
+        .collect();
     v.sort_by_key(|n| n.to_lowercase());
     v
 }
@@ -47,7 +59,10 @@ pub fn add(ctx: &Ctx, from: &Path) -> Result<String> {
     let b = fsx::read(from)?;
     decode(&b)?;
     let stem = fsx::safe_name(&from.file_stem().unwrap_or_default().to_string_lossy());
-    let name = (1..).map(|n| if n == 1 { format!("{stem}.png") } else { format!("{stem}-{n}.png") }).find(|n| !ctx.paths.skins().join(n).exists()).unwrap_or(stem);
+    let name = (1..)
+        .map(|n| if n == 1 { format!("{stem}.png") } else { format!("{stem}-{n}.png") })
+        .find(|n| !ctx.paths.skins().join(n).exists())
+        .unwrap_or(stem);
     fsx::write_atomic(&ctx.paths.skins().join(&name), &b)?;
     Ok(name)
 }
@@ -55,14 +70,21 @@ pub fn add_cape(ctx: &Ctx, from: &Path) -> Result<String> {
     let b = fsx::read(from)?;
     let im = image::load_from_memory_with_format(&b, image::ImageFormat::Png).map_err(|e| Error::parse("PNG", e))?;
     if im.width() != im.height() * 2 || im.width() < 64 {
-        return Err(Error::user(t!("Ese PNG no es una capa.", "That PNG isn't a cape."), t!("Tiene que medir 64×32.", "It must be 64×32.")));
+        return Err(Error::user(
+            t!("Ese PNG no es una capa.", "That PNG isn't a cape."),
+            t!("Tiene que medir 64×32.", "It must be 64×32."),
+        ));
     }
     let name = format!("capa-{}.png", fsx::safe_name(&from.file_stem().unwrap_or_default().to_string_lossy()));
     fsx::write_atomic(&ctx.paths.skins().join(&name), &b)?;
     Ok(name)
 }
 pub fn load(ctx: &Ctx, name: &str) -> RgbaImage {
-    let own = if name.is_empty() { None } else { fsx::safe_join(&ctx.paths.skins(), name).and_then(|p| fsx::read(&p)).and_then(|b| decode(&b)).ok() };
+    let own = if name.is_empty() {
+        None
+    } else {
+        fsx::safe_join(&ctx.paths.skins(), name).and_then(|p| fsx::read(&p)).and_then(|b| decode(&b)).ok()
+    };
     own.or_else(|| decode(DEFAULT).ok()).unwrap_or_else(|| RgbaImage::new(64, 64))
 }
 /// Cara de 8×8 con el gorro encima.
@@ -77,7 +99,9 @@ pub fn deploy(ctx: &Ctx, i: &Instance, p: &Profile) -> Result<()> {
     if p.skin.is_empty() && p.cape.is_empty() {
         return Ok(());
     }
-    let has = crate::content::scan_mods(ctx, i).iter().any(|(f, x)| !f.ends_with(".disabled") && x.info.first().is_some_and(|m| m.id.eq_ignore_ascii_case("customskinloader")));
+    let has = crate::content::scan_mods(ctx, i)
+        .iter()
+        .any(|(f, x)| !f.ends_with(".disabled") && x.info.first().is_some_and(|m| m.id.eq_ignore_ascii_case("customskinloader")));
     if !has {
         return Ok(());
     }
@@ -143,7 +167,8 @@ pub fn render(skin: &RgbaImage, cape: Option<&RgbaImage>, slim: bool, yaw: f32, 
             return;
         }
         let px = |p: [f32; 3]| (w as f32 / 2.0 + p[0] * k, h as f32 / 2.0 - p[1] * k);
-        let cs = [o, [o[0] + u[0], o[1] + u[1], 0.0], [o[0] + v[0], o[1] + v[1], 0.0], [o[0] + u[0] + v[0], o[1] + u[1] + v[1], 0.0]].map(px);
+        let cs =
+            [o, [o[0] + u[0], o[1] + u[1], 0.0], [o[0] + v[0], o[1] + v[1], 0.0], [o[0] + u[0] + v[0], o[1] + u[1] + v[1], 0.0]].map(px);
         let lim = |f: fn(f32, f32) -> f32, i: usize| cs.iter().map(|c| if i == 0 { c.0 } else { c.1 }).reduce(f).unwrap_or(0.0);
         let (x0, x1) = (lim(f32::min, 0).floor().max(0.0) as u32, lim(f32::max, 0).ceil().clamp(0.0, w as f32) as u32);
         let (y0, y1) = (lim(f32::min, 1).floor().max(0.0) as u32, lim(f32::max, 1).ceil().clamp(0.0, h as f32) as u32);
@@ -168,7 +193,11 @@ pub fn render(skin: &RgbaImage, cape: Option<&RgbaImage>, slim: bool, yaw: f32, 
                     continue;
                 }
                 depth[i] = z;
-                out.put_pixel(x, y, image::Rgba([(f32::from(c[0]) * light) as u8, (f32::from(c[1]) * light) as u8, (f32::from(c[2]) * light) as u8, 255]));
+                out.put_pixel(
+                    x,
+                    y,
+                    image::Rgba([(f32::from(c[0]) * light) as u8, (f32::from(c[1]) * light) as u8, (f32::from(c[2]) * light) as u8, 255]),
+                );
             }
         }
     };

@@ -63,7 +63,10 @@ pub async fn versions(ctx: &Ctx, kind: LoaderKind, mc: &str) -> Result<Vec<Loade
             let r: Result<Vec<E>> = ctx.http.json(&format!("{base}/versions/loader/{}", crate::net::url_encode(mc)), HOUR).await;
             match r {
                 Ok(v) => {
-                    let mut v: Vec<_> = v.into_iter().map(|e| mk(e.loader.version.clone(), e.loader.stable.unwrap_or(true) && !is_pre(&e.loader.version))).collect();
+                    let mut v: Vec<_> = v
+                        .into_iter()
+                        .map(|e| mk(e.loader.version.clone(), e.loader.stable.unwrap_or(true) && !is_pre(&e.loader.version)))
+                        .collect();
                     // Quilt no las devuelve en orden.
                     v.sort_by(|a, b| crate::compat::version::newest(&b.version, &a.version));
                     v
@@ -89,11 +92,18 @@ pub async fn versions(ctx: &Ctx, kind: LoaderKind, mc: &str) -> Result<Vec<Loade
             struct P {
                 promos: BTreeMap<String, String>,
             }
-            let m: BTreeMap<String, Vec<String>> = ctx.http.json("https://files.minecraftforge.net/net/minecraftforge/forge/maven-metadata.json", HOUR).await?;
+            let m: BTreeMap<String, Vec<String>> =
+                ctx.http.json("https://files.minecraftforge.net/net/minecraftforge/forge/maven-metadata.json", HOUR).await?;
             let p: P = ctx.http.json("https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json", HOUR).await?;
             let rec = p.promos.get(&format!("{mc}-recommended"));
             // La recomendada, si existe, es la única que se marca como estable.
-            m.get(mc).into_iter().flatten().rev().filter_map(|full| full.strip_prefix(&format!("{mc}-")).map(String::from)).map(|v| mk(v.clone(), rec.is_none_or(|r| v == *r || v.starts_with(&format!("{r}-"))))).collect()
+            m.get(mc)
+                .into_iter()
+                .flatten()
+                .rev()
+                .filter_map(|full| full.strip_prefix(&format!("{mc}-")).map(String::from))
+                .map(|v| mk(v.clone(), rec.is_none_or(|r| v == *r || v.starts_with(&format!("{r}-")))))
+                .collect()
         }
     })
 }
@@ -124,13 +134,36 @@ pub async fn ensure(ctx: &Ctx, kind: LoaderKind, mc: &str, lv: &str, p: &Progres
     let id = match kind {
         LoaderKind::Fabric | LoaderKind::Quilt => {
             let base = if kind == LoaderKind::Fabric { "https://meta.fabricmc.net/v2" } else { "https://meta.quiltmc.org/v3" };
-            let b = ctx.http.bytes(&format!("{base}/versions/loader/{}/{}/profile/json", crate::net::url_encode(mc), crate::net::url_encode(lv))).await?;
+            let b = ctx
+                .http
+                .bytes(&format!("{base}/versions/loader/{}/{}/profile/json", crate::net::url_encode(mc), crate::net::url_encode(lv)))
+                .await?;
             let id = format!("{}-loader-{lv}-{mc}", kind.id());
             save_json(ctx, &id, mc, serde_json::from_slice(&b)?)?;
             id
         }
-        LoaderKind::NeoForge => installer(ctx, kind, mc, lv, &format!("https://maven.neoforged.net/releases/net/neoforged/neoforge/{lv}/neoforge-{lv}-installer.jar"), p).await?,
-        LoaderKind::Forge => installer(ctx, kind, mc, lv, &format!("https://maven.minecraftforge.net/net/minecraftforge/forge/{mc}-{lv}/forge-{mc}-{lv}-installer.jar"), p).await?,
+        LoaderKind::NeoForge => {
+            installer(
+                ctx,
+                kind,
+                mc,
+                lv,
+                &format!("https://maven.neoforged.net/releases/net/neoforged/neoforge/{lv}/neoforge-{lv}-installer.jar"),
+                p,
+            )
+            .await?
+        }
+        LoaderKind::Forge => {
+            installer(
+                ctx,
+                kind,
+                mc,
+                lv,
+                &format!("https://maven.minecraftforge.net/net/minecraftforge/forge/{mc}-{lv}/forge-{mc}-{lv}-installer.jar"),
+                p,
+            )
+            .await?
+        }
         LoaderKind::Vanilla => unreachable!(),
     };
     fsx::write_atomic(&mark, id.as_bytes())?;
@@ -155,7 +188,8 @@ async fn installer(ctx: &Ctx, kind: LoaderKind, mc: &str, lv: &str, url: &str, p
 async fn installer_in(ctx: &Ctx, kind: LoaderKind, mc: &str, lv: &str, url: &str, work: &Path, p: &Progress) -> Result<String> {
     let jar = work.join("installer.jar");
     // El hash se publica junto al jar.
-    let sha = ctx.http.bytes(&format!("{url}.sha1")).await.ok().map(|b| String::from_utf8_lossy(&b).trim().to_string()).filter(|s| s.len() == 40);
+    let sha =
+        ctx.http.bytes(&format!("{url}.sha1")).await.ok().map(|b| String::from_utf8_lossy(&b).trim().to_string()).filter(|s| s.len() == 40);
     ctx.http.download(&Download::new(url, &jar).sha1(sha), p).await?;
     let id = format!("{}-{}-{}", kind.id(), mc, lv);
 
@@ -195,7 +229,14 @@ async fn installer_in(ctx: &Ctx, kind: LoaderKind, mc: &str, lv: &str, url: &str
     let java = if cfg!(windows) { java.with_file_name("java.exe") } else { java };
     let run = async |jar: &Path| {
         let mut c = tokio::process::Command::new(&java);
-        c.arg("-Djava.awt.headless=true").arg("-jar").arg(jar).arg(flag).arg(work).current_dir(work).kill_on_drop(true).stdin(std::process::Stdio::null());
+        c.arg("-Djava.awt.headless=true")
+            .arg("-jar")
+            .arg(jar)
+            .arg(flag)
+            .arg(work)
+            .current_dir(work)
+            .kill_on_drop(true)
+            .stdin(std::process::Stdio::null());
         #[cfg(windows)]
         c.creation_flags(0x0800_0000);
         let out = p.guard(async { c.output().await.at("java") }).await?;
@@ -212,7 +253,10 @@ async fn installer_in(ctx: &Ctx, kind: LoaderKind, mc: &str, lv: &str, url: &str
     if !ok {
         tracing::error!("instalador de {}: {log}", kind.label());
         let tail = log.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").to_string();
-        return Err(Error::user(t!("El instalador de {} falló.", "The {} installer failed.", kind.label()), t!("Prueba otra versión del loader. Última línea: {}", "Try another loader version. Last line: {}", tail)));
+        return Err(Error::user(
+            t!("El instalador de {} falló.", "The {} installer failed.", kind.label()),
+            t!("Prueba otra versión del loader. Última línea: {}", "Try another loader version. Last line: {}", tail),
+        ));
     }
     let made = std::fs::read_dir(work.join("versions"))
         .at(work)?
@@ -266,7 +310,14 @@ mod tests {
     use super::*;
     #[test]
     fn neoforge_versions() {
-        for (v, mc) in [("21.1.268", Some("1.21.1")), ("21.0.10-beta", Some("1.21")), ("20.4.80", Some("1.20.4")), ("26.4.1.5-beta", Some("26.4.1")), ("26.4.0.34-beta", Some("26.4")), ("0.25w14craftmine.3-beta", None)] {
+        for (v, mc) in [
+            ("21.1.268", Some("1.21.1")),
+            ("21.0.10-beta", Some("1.21")),
+            ("20.4.80", Some("1.20.4")),
+            ("26.4.1.5-beta", Some("26.4.1")),
+            ("26.4.0.34-beta", Some("26.4")),
+            ("0.25w14craftmine.3-beta", None),
+        ] {
             assert_eq!(neoforge_mc(v).as_deref(), mc, "{v}");
         }
     }

@@ -55,7 +55,9 @@ pub fn spawn(job: &Job) -> Result<u32> {
     std::thread::spawn(move || ch.wait());
     match line.trim().strip_prefix("ok ") {
         Some(pid) => Ok(pid.parse().unwrap_or(0)),
-        None => Err(Error::user(t!("El juego no arrancó.", "The game didn't start."), line.trim().trim_start_matches("error ").to_string())),
+        None => {
+            Err(Error::user(t!("El juego no arrancó.", "The game didn't start."), line.trim().trim_start_matches("error ").to_string()))
+        }
     }
 }
 
@@ -76,7 +78,11 @@ pub fn main() -> i32 {
         let mut o = std::io::stdout();
         let _ = writeln!(o, "{m}").and_then(|()| o.flush());
     };
-    let job: Job = match std::io::stdin().read_to_string(&mut s).map_err(|e| e.to_string()).and_then(|_| serde_json::from_str(&s).map_err(|e| e.to_string())) {
+    let job: Job = match std::io::stdin()
+        .read_to_string(&mut s)
+        .map_err(|e| e.to_string())
+        .and_then(|_| serde_json::from_str(&s).map_err(|e| e.to_string()))
+    {
         Ok(j) => j,
         Err(e) => {
             say(&format!("error {e}"));
@@ -157,7 +163,8 @@ pub fn main() -> i32 {
 fn alive(pid: u32) -> bool {
     if cfg!(target_os = "linux") {
         // Un zombi sigue en /proc, pero ya no está vivo.
-        return std::fs::read_to_string(format!("/proc/{pid}/stat")).is_ok_and(|s| s.rsplit(')').next().is_some_and(|r| !r.trim_start().starts_with('Z')));
+        return std::fs::read_to_string(format!("/proc/{pid}/stat"))
+            .is_ok_and(|s| s.rsplit(')').next().is_some_and(|r| !r.trim_start().starts_with('Z')));
     }
     let Ok(mut s) = sysinfo::System::new() else { return false };
     let p = sysinfo::Pid::from_u32(pid);

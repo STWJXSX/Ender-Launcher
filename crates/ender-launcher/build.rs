@@ -8,5 +8,10 @@ fn main() {
     slint_build::compile_with_config("ui/main.slint", cfg).expect("la interfaz no compila");
     println!("cargo::rerun-if-changed=lang");
     #[cfg(windows)]
-    winresource::WindowsResource::new().set_icon("../../packaging/icons/ender-launcher.ico").set("ProductName", "Ender Launcher").set_manifest_file("../../packaging/windows/app.manifest").compile().expect("recursos de Windows");
+    winresource::WindowsResource::new()
+        .set_icon("../../packaging/icons/ender-launcher.ico")
+        .set("ProductName", "Ender Launcher")
+        .set_manifest_file("../../packaging/windows/app.manifest")
+        .compile()
+        .expect("recursos de Windows");
 }

@@ -17,9 +17,24 @@ pub struct Theme {
 }
 const BUILTIN: [(&str, &str, &str, [u32; 11]); 4] = [
     ("end", "End", "End", [0x15121d, 0x231e2e, 0x342d43, 0xf1eee0, 0xaaa2b8, 0xe6e3a4, 0x1b7360, 0xf1eee0, 0xe8837a, 0xe8b45a, 0x6fcf9f]),
-    ("surface", "Superficie", "Overworld", [0xd9d3c0, 0xc8c0a9, 0xe8e3d3, 0x2a2419, 0x4f4738, 0x6b4423, 0x3f6b2a, 0xffffff, 0x8a271d, 0x694000, 0x28541e]),
-    ("nether", "Nether", "Nether", [0x1c1011, 0x2b1819, 0x432627, 0xf4e6d8, 0xbfa197, 0xf0b050, 0xa63a22, 0xffffff, 0xf08a7c, 0xf0b050, 0x7cc79a]),
-    ("stone", "Piedra", "Stone", [0x2b2b2b, 0x3a3a3a, 0x4c4c4c, 0xf5f5f5, 0xbdbdbd, 0xffe07a, 0x3c7a34, 0xffffff, 0xffada5, 0xffcf66, 0x8fd98a]),
+    (
+        "surface",
+        "Superficie",
+        "Overworld",
+        [0xd9d3c0, 0xc8c0a9, 0xe8e3d3, 0x2a2419, 0x4f4738, 0x6b4423, 0x3f6b2a, 0xffffff, 0x8a271d, 0x694000, 0x28541e],
+    ),
+    (
+        "nether",
+        "Nether",
+        "Nether",
+        [0x1c1011, 0x2b1819, 0x432627, 0xf4e6d8, 0xbfa197, 0xf0b050, 0xa63a22, 0xffffff, 0xf08a7c, 0xf0b050, 0x7cc79a],
+    ),
+    (
+        "stone",
+        "Piedra",
+        "Stone",
+        [0x2b2b2b, 0x3a3a3a, 0x4c4c4c, 0xf5f5f5, 0xbdbdbd, 0xffe07a, 0x3c7a34, 0xffffff, 0xffada5, 0xffcf66, 0x8fd98a],
+    ),
 ];
 fn rgb(v: u32) -> Rgb {
     [(v >> 16) as u8, (v >> 8) as u8, v as u8]
@@ -58,7 +73,14 @@ pub struct Edges {
 impl Theme {
     pub fn builtin(id: &str) -> Option<Theme> {
         let b = BUILTIN.iter().find(|b| b.0 == id)?;
-        Some(Theme { id: id.into(), name: if crate::lang::english() { b.2 } else { b.1 }.into(), base: id.into(), colors: b.3.map(rgb), image: None, dim: 0.0 })
+        Some(Theme {
+            id: id.into(),
+            name: if crate::lang::english() { b.2 } else { b.1 }.into(),
+            base: id.into(),
+            colors: b.3.map(rgb),
+            image: None,
+            dim: 0.0,
+        })
     }
     pub fn is_builtin(&self) -> bool {
         BUILTIN.iter().any(|b| b.0 == self.id)
@@ -129,7 +151,12 @@ impl Theme {
         t.insert("schema".into(), 1.into());
         t.insert("name".into(), self.name.clone().into());
         t.insert("base".into(), self.base.clone().into());
-        let c: toml::Table = TOKENS.iter().enumerate().filter(|(i, _)| self.colors[*i] != base[*i]).map(|(i, k)| (k.to_string(), to_hex(self.colors[i]).into())).collect();
+        let c: toml::Table = TOKENS
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| self.colors[*i] != base[*i])
+            .map(|(i, k)| (k.to_string(), to_hex(self.colors[i]).into()))
+            .collect();
         t.insert("colors".into(), c.into());
         if let Some(f) = self.image.as_ref().and_then(|p| p.file_name()) {
             let mut s = toml::Table::new();
@@ -148,7 +175,14 @@ pub fn load(ctx: &Ctx, id: &str) -> Theme {
         let p = ctx.paths.themes().join(format!("{}.toml", fsx::safe_name(id)));
         Theme::parse(id, &fsx::read_text(&p).ok()?, p.parent()).inspect_err(|e| tracing::warn!("{e}")).ok()
     };
-    Theme::builtin(id).or_else(user).or_else(|| Theme::builtin("end")).unwrap_or(Theme { id: "end".into(), name: "End".into(), base: "end".into(), colors: BUILTIN[0].3.map(rgb), image: None, dim: 0.0 })
+    Theme::builtin(id).or_else(user).or_else(|| Theme::builtin("end")).unwrap_or(Theme {
+        id: "end".into(),
+        name: "End".into(),
+        base: "end".into(),
+        colors: BUILTIN[0].3.map(rgb),
+        image: None,
+        dim: 0.0,
+    })
 }
 pub fn list(ctx: &Ctx) -> Vec<Theme> {
     let mut v: Vec<Theme> = BUILTIN.iter().filter_map(|b| Theme::builtin(b.0)).collect();
@@ -167,7 +201,10 @@ pub fn list(ctx: &Ctx) -> Vec<Theme> {
 }
 pub fn free_id(ctx: &Ctx, name: &str) -> String {
     let b = fsx::slug(name);
-    (1..).map(|n| if n == 1 { b.clone() } else { format!("{b}-{n}") }).find(|i| Theme::builtin(i).is_none() && !ctx.paths.themes().join(format!("{i}.toml")).exists()).unwrap_or(b)
+    (1..)
+        .map(|n| if n == 1 { b.clone() } else { format!("{b}-{n}") })
+        .find(|i| Theme::builtin(i).is_none() && !ctx.paths.themes().join(format!("{i}.toml")).exists())
+        .unwrap_or(b)
 }
 pub fn import(ctx: &Ctx, from: &std::path::Path) -> Result<String> {
     let text = fsx::read_text(from)?;

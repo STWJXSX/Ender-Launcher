@@ -76,7 +76,15 @@ fn art() {
     // Iconos del sistema: siempre a escala entera desde la versión que toca.
     let ic = root().join("packaging/icons");
     std::fs::create_dir_all(&ic).expect("carpeta");
-    let sizes = [(16, scale(&small, 1)), (32, scale(&big, 1)), (48, scale(&small, 3)), (64, scale(&big, 2)), (128, scale(&big, 4)), (256, scale(&big, 8)), (512, scale(&big, 16))];
+    let sizes = [
+        (16, scale(&small, 1)),
+        (32, scale(&big, 1)),
+        (48, scale(&small, 3)),
+        (64, scale(&big, 2)),
+        (128, scale(&big, 4)),
+        (256, scale(&big, 8)),
+        (512, scale(&big, 16)),
+    ];
     for (s, im) in &sizes {
         im.save(ic.join(format!("{s}.png"))).expect("icono");
     }

@@ -190,14 +190,30 @@ impl Ui {
         r.inspect_err(|e| self.fail(e)).ok()
     }
 
-    pub fn confirm(&self, title: impl AsRef<str>, text: impl AsRef<str>, lines: Vec<String>, ok: &str, danger: bool, f: impl FnOnce(&Rc<Ui>) + 'static) {
+    pub fn confirm(
+        &self,
+        title: impl AsRef<str>,
+        text: impl AsRef<str>,
+        lines: Vec<String>,
+        ok: &str,
+        danger: bool,
+        f: impl FnOnce(&Rc<Ui>) + 'static,
+    ) {
         let a = self.app();
         self.reset_dialog(title, text, ok, danger);
         a.set_dlg_lines(list(lines.iter().map(s).collect()));
         *self.pending.borrow_mut() = Some(Box::new(f));
         a.set_dialog("confirm".into());
     }
-    pub fn prompt(&self, title: impl AsRef<str>, text: impl AsRef<str>, label: impl AsRef<str>, value: &str, ok: &str, f: impl FnOnce(&Rc<Ui>) + 'static) {
+    pub fn prompt(
+        &self,
+        title: impl AsRef<str>,
+        text: impl AsRef<str>,
+        label: impl AsRef<str>,
+        value: &str,
+        ok: &str,
+        f: impl FnOnce(&Rc<Ui>) + 'static,
+    ) {
         self.reset_dialog(title, text, ok, false);
         let a = self.app();
         a.set_dlg_label(s(label));
@@ -232,7 +248,11 @@ impl Ui {
     /// Menú contextual: (orden, argumento, texto, icono, peligroso).
     pub fn menu(&self, at: &str, v: Vec<(&str, &str, String, &str, bool)>) {
         let m = self.win.global::<g::Menu>();
-        m.set_items(list(v.into_iter().map(|(c, a, l, i, d)| g::MenuEntry { cmd: s(c), arg: s(a), label: s(l), icon: s(i), danger: d, on: false }).collect()));
+        m.set_items(list(
+            v.into_iter()
+                .map(|(c, a, l, i, d)| g::MenuEntry { cmd: s(c), arg: s(a), label: s(l), icon: s(i), danger: d, on: false })
+                .collect(),
+        ));
         let (x, y) = at.split_once(',').unwrap_or(("0", "0"));
         m.invoke_show(x.parse().unwrap_or(0.0), y.parse().unwrap_or(0.0));
     }
@@ -273,7 +293,13 @@ impl Ui {
         self.tasks.borrow().iter().filter(|t| t.state == 0).count()
     }
     /// Lanza una tarea visible, cancelable y repetible. `key` evita lanzar dos iguales.
-    pub fn task(self: &Rc<Self>, key: &str, title: impl Into<String>, make: impl Fn(Ctx, Progress) -> Fut<String> + 'static, done: impl Fn(&Rc<Ui>, String) + 'static) {
+    pub fn task(
+        self: &Rc<Self>,
+        key: &str,
+        title: impl Into<String>,
+        make: impl Fn(Ctx, Progress) -> Fut<String> + 'static,
+        done: impl Fn(&Rc<Ui>, String) + 'static,
+    ) {
         if self.busy(key) {
             self.app().set_tasks_open(true);
             return;
@@ -285,7 +311,9 @@ impl Ui {
         let id = self.next.replace(self.next.get() + 1);
         let p = Progress::default();
         let job = make(self.ctx.clone(), p.clone());
-        self.tasks.borrow_mut().insert(0, Task { id, key: key.clone(), title, p, state: 0, error: String::new(), make, done, seen: (0, Instant::now(), 0.0) });
+        self.tasks
+            .borrow_mut()
+            .insert(0, Task { id, key: key.clone(), title, p, state: 0, error: String::new(), make, done, seen: (0, Instant::now(), 0.0) });
         self.push_tasks();
         self.push_sel();
         if !self.poll.running() {
@@ -376,11 +404,26 @@ impl Ui {
                 (_, true) => {
                     let left = (n.saturating_sub(d) as f64 / speed).ceil() as u64;
                     let eta = if left < 60 { format!("{left} s") } else { format!("{} min", left.div_ceil(60)) };
-                    t!("{} de {} · {}/s · quedan {}", "{} of {} · {}/s · {} left", fsx::human(d.min(n)), fsx::human(n), fsx::human(speed as u64), eta)
+                    t!(
+                        "{} de {} · {}/s · quedan {}",
+                        "{} of {} · {}/s · {} left",
+                        fsx::human(d.min(n)),
+                        fsx::human(n),
+                        fsx::human(speed as u64),
+                        eta
+                    )
                 }
                 _ => t!("{} de {}", "{} of {}", fsx::human(d.min(n)), fsx::human(n)),
             };
-            v.push(g::Task { id: t.id, title: s(&t.title), stage: s(t.p.stage_name()), part: if n == 0 { -1.0 } else { (d.min(n) as f32) / n as f32 }, info: s(info), state: t.state, error: s(&t.error) });
+            v.push(g::Task {
+                id: t.id,
+                title: s(&t.title),
+                stage: s(t.p.stage_name()),
+                part: if n == 0 { -1.0 } else { (d.min(n) as f32) / n as f32 },
+                info: s(info),
+                state: t.state,
+                error: s(&t.error),
+            });
         }
         let a = self.app();
         a.set_running_tasks(open);
@@ -399,7 +442,12 @@ impl Ui {
     }
 
     /// Selector de ficheros del sistema.
-    pub fn pick(self: &Rc<Self>, mode: Pick, filter: &'static [&'static str], done: impl FnOnce(&Rc<Ui>, Vec<std::path::PathBuf>) + 'static) {
+    pub fn pick(
+        self: &Rc<Self>,
+        mode: Pick,
+        filter: &'static [&'static str],
+        done: impl FnOnce(&Rc<Ui>, Vec<std::path::PathBuf>) + 'static,
+    ) {
         let u = self.clone();
         self.go(async move {
             let mut d = rfd::AsyncFileDialog::new();

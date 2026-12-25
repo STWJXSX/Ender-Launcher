@@ -35,7 +35,8 @@ pub fn match_rules(text: &str) -> Vec<(String, String, [String; 2])> {
     for r in rules {
         let Ok(re) = regex::RegexBuilder::new(&r.pattern).size_limit(4 << 20).build() else { continue };
         if let Some(c) = re.captures(text) {
-            let name = c.iter().skip(1).flatten().map(|m| m.as_str().trim().trim_matches(['\'', '"'])).find(|s| !s.is_empty()).unwrap_or("");
+            let name =
+                c.iter().skip(1).flatten().map(|m| m.as_str().trim().trim_matches(['\'', '"'])).find(|s| !s.is_empty()).unwrap_or("");
             let msg = if crate::lang::english() { r.en } else { r.es };
             out.push((r.id, r.fix, msg.map(|s| s.replace("{1}", name).trim().trim_end_matches(':').to_string())));
         }
@@ -70,7 +71,8 @@ pub fn analyze(ctx: &Ctx, i: &Instance) -> Report {
     .into_iter()
     .flatten()
     .collect();
-    let texts: Vec<(PathBuf, String)> = files.into_iter().map(|p| (p.clone(), tail(&p, 3 << 20))).filter(|t| !t.1.trim().is_empty()).collect();
+    let texts: Vec<(PathBuf, String)> =
+        files.into_iter().map(|p| (p.clone(), tail(&p, 3 << 20))).filter(|t| !t.1.trim().is_empty()).collect();
     let mut causes: Vec<Cause> = vec![];
     let scan = content::scan_mods(ctx, i);
     for (_, t) in &texts {
@@ -87,7 +89,14 @@ pub fn analyze(ctx: &Ctx, i: &Instance) -> Report {
     for c in causes.iter_mut().filter(|c| c.fix == "mod") {
         // Se busca el mod por su id, su nombre o su fichero de mixins.
         let hay = c.title.to_lowercase();
-        if let Some((f, x)) = scan.iter().find(|(_, x)| x.info.first().is_some_and(|m| m.id.len() > 2 && (hay.contains(&m.id.to_lowercase()) || hay.contains(&m.name.to_lowercase()) || m.mixins.iter().any(|n| hay.contains(&n.to_lowercase()))))) {
+        if let Some((f, x)) = scan.iter().find(|(_, x)| {
+            x.info.first().is_some_and(|m| {
+                m.id.len() > 2
+                    && (hay.contains(&m.id.to_lowercase())
+                        || hay.contains(&m.name.to_lowercase())
+                        || m.mixins.iter().any(|n| hay.contains(&n.to_lowercase())))
+            })
+        }) {
             c.file = f.clone();
             if let Some(m) = x.info.first() {
                 c.title = c.title.replace(&m.id, &m.name);
@@ -104,7 +113,12 @@ pub fn redact(text: &str) -> String {
     if let Some(h) = directories::UserDirs::new().map(|u| u.home_dir().to_string_lossy().into_owned()).filter(|h| h.len() > 3) {
         s = s.replace(&h, "~").replace(&h.replace('\\', "/"), "~");
     }
-    for (re, to) in [(r"(?i)(/home/|/Users/|\\Users\\|/run/media/)[^/\\\s:]+", "${1}***"), (r"\b(?:\d{1,3}\.){3}\d{1,3}(:\d+)?\b", "***"), (r"\b(?:[0-9a-fA-F]{1,4}:){4,7}[0-9a-fA-F]{1,4}\b", "***"), (r"(?i)(--accessToken|--uuid|--username|--xuid)[ ,]+\S+", "$1 ***")] {
+    for (re, to) in [
+        (r"(?i)(/home/|/Users/|\\Users\\|/run/media/)[^/\\\s:]+", "${1}***"),
+        (r"\b(?:\d{1,3}\.){3}\d{1,3}(:\d+)?\b", "***"),
+        (r"\b(?:[0-9a-fA-F]{1,4}:){4,7}[0-9a-fA-F]{1,4}\b", "***"),
+        (r"(?i)(--accessToken|--uuid|--username|--xuid)[ ,]+\S+", "$1 ***"),
+    ] {
         if let Ok(r) = regex::Regex::new(re) {
             s = r.replace_all(&s, to).into_owned();
         }
@@ -157,7 +171,10 @@ pub fn lines(text: &str) -> Vec<Line> {
             continue;
         }
         if let Some(h) = l.starts_with('[').then(|| l.split("]: ").next().or(l.split("] ").next())).flatten() {
-            level = ["FATAL", "ERROR", "WARN", "DEBUG", "TRACE", "INFO"].iter().find(|k| h.contains(&format!("/{k}")) || h.contains(&format!("[{k}]"))).map_or(if h.len() < l.len() { 1 } else { level }, |k| lv(k));
+            level = ["FATAL", "ERROR", "WARN", "DEBUG", "TRACE", "INFO"]
+                .iter()
+                .find(|k| h.contains(&format!("/{k}")) || h.contains(&format!("[{k}]")))
+                .map_or(if h.len() < l.len() { 1 } else { level }, |k| lv(k));
         }
         out.push(Line { level, text: l.replace('\t', "    ") });
     }
@@ -174,7 +191,13 @@ pub fn log_file(ctx: &Ctx, i: &Instance) -> PathBuf {
     }
 }
 pub fn reports(ctx: &Ctx, i: &Instance) -> Vec<String> {
-    let mut v: Vec<_> = std::fs::read_dir(i.game_dir(ctx).join("crash-reports")).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.ends_with(".txt")).collect();
+    let mut v: Vec<_> = std::fs::read_dir(i.game_dir(ctx).join("crash-reports"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| n.ends_with(".txt"))
+        .collect();
     v.sort_by(|a, b| b.cmp(a));
     v
 }
@@ -215,7 +238,9 @@ mod tests {
     }
     #[test]
     fn levels() {
-        let l = lines("[12:00:00] [main/WARN]: ojo\n  at x\n<log4j:Event logger=\"a\" level=\"ERROR\" thread=\"b\">\n  <log4j:Message><![CDATA[malo]]></log4j:Message>\n</log4j:Event>\n");
+        let l = lines(
+            "[12:00:00] [main/WARN]: ojo\n  at x\n<log4j:Event logger=\"a\" level=\"ERROR\" thread=\"b\">\n  <log4j:Message><![CDATA[malo]]></log4j:Message>\n</log4j:Event>\n",
+        );
         assert_eq!(l.iter().map(|l| l.level).collect::<Vec<_>>(), [2, 2, 3]);
         assert_eq!(l[2].text, "malo");
     }

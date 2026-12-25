@@ -160,7 +160,8 @@ pub fn safe_name(s: &str) -> String {
     let s = s.trim().trim_end_matches(['.', ' ']).trim_start_matches('.');
     let mut s: String = s.chars().take(150).collect();
     let stem = s.split('.').next().unwrap_or("").to_ascii_uppercase();
-    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL") || (stem.len() == 4 && (stem.starts_with("COM") || stem.starts_with("LPT")) && stem.as_bytes()[3].is_ascii_digit());
+    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (stem.len() == 4 && (stem.starts_with("COM") || stem.starts_with("LPT")) && stem.as_bytes()[3].is_ascii_digit());
     if reserved || s.is_empty() {
         s.insert(0, '_');
     }

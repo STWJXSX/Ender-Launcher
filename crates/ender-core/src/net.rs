@@ -56,7 +56,10 @@ pub fn https(url: &str) -> Result<String> {
         return Ok(url.into());
     }
     url.strip_prefix("http://").map(|r| format!("https://{r}")).ok_or_else(|| {
-        Error::user(t!("Dirección no admitida: {}", "Unsupported address: {}", url), t!("Solo se descarga por HTTPS.", "Downloads only work over HTTPS."))
+        Error::user(
+            t!("Dirección no admitida: {}", "Unsupported address: {}", url),
+            t!("Solo se descarga por HTTPS.", "Downloads only work over HTTPS."),
+        )
     })
 }
 fn host(url: &str) -> String {
@@ -269,7 +272,8 @@ impl Http {
             return Err(Error::NoSpace { need: total + 64 * 1_048_576, free });
         }
         p.set_total(total);
-        let mut s = futures_util::stream::iter(missing.into_iter().map(|d| async move { self.download(&d, p).await })).buffer_unordered(parallel.max(1));
+        let mut s = futures_util::stream::iter(missing.into_iter().map(|d| async move { self.download(&d, p).await }))
+            .buffer_unordered(parallel.max(1));
         while let Some(r) = s.next().await {
             r?;
         }
@@ -278,7 +282,9 @@ impl Http {
 }
 
 pub fn url_encode(s: &str) -> String {
-    s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
+    s.bytes()
+        .map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") })
+        .collect()
 }
 pub fn file_name_of(url: &str) -> String {
     let n = url.split(['?', '#']).next().unwrap_or(url).rsplit('/').next().unwrap_or("fichero");
@@ -319,7 +325,8 @@ mod tests {
         Mock::given(path("/a")).respond_with(ResponseTemplate::new(200).set_body_string("hola")).mount(&s).await;
         let d = tempfile::tempdir().unwrap();
         let h = http(&d);
-        let good = Download::new(format!("{}/a", s.uri()), d.path().join("a")).sha1(Some(fsx::hash_bytes(b"hola", Algo::Sha1))).size(Some(4));
+        let good =
+            Download::new(format!("{}/a", s.uri()), d.path().join("a")).sha1(Some(fsx::hash_bytes(b"hola", Algo::Sha1))).size(Some(4));
         h.download(&good, &Progress::default()).await.unwrap();
         assert!(good.verify());
         let bad = Download::new(format!("{}/a", s.uri()), d.path().join("b")).sha1(Some("00".into()));
@@ -339,7 +346,11 @@ mod tests {
     async fn etag_and_offline_cache() {
         let s = MockServer::start().await;
         Mock::given(method("GET")).and(header("If-None-Match", "\"x\"")).respond_with(ResponseTemplate::new(304)).mount(&s).await;
-        Mock::given(method("GET")).respond_with(ResponseTemplate::new(200).insert_header("etag", "\"x\"").set_body_string("[1]")).up_to_n_times(1).mount(&s).await;
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(200).insert_header("etag", "\"x\"").set_body_string("[1]"))
+            .up_to_n_times(1)
+            .mount(&s)
+            .await;
         let d = tempfile::tempdir().unwrap();
         let h = http(&d);
         let u = format!("{}/j", s.uri());

@@ -142,12 +142,19 @@ fn fabric(v: &Value) -> Option<(ModMeta, Vec<String>)> {
     let id = v["id"].as_str()?.to_string();
     let version = s(&v["version"]);
     let mut deps = vec![];
-    for (key, kind) in [("depends", DepKind::Required), ("recommends", DepKind::Recommends), ("suggests", DepKind::Suggests), ("breaks", DepKind::Breaks), ("conflicts", DepKind::Conflicts)] {
+    for (key, kind) in [
+        ("depends", DepKind::Required),
+        ("recommends", DepKind::Recommends),
+        ("suggests", DepKind::Suggests),
+        ("breaks", DepKind::Breaks),
+        ("conflicts", DepKind::Conflicts),
+    ] {
         for (k, r) in v[key].as_object().into_iter().flatten() {
             deps.push(Dep { id: k.clone(), kind, req: Req::Fabric(strings(r)) });
         }
     }
-    let mixins = v["mixins"].as_array().into_iter().flatten().filter_map(|m| m.as_str().or(m["config"].as_str()).map(String::from)).collect();
+    let mixins =
+        v["mixins"].as_array().into_iter().flatten().filter_map(|m| m.as_str().or(m["config"].as_str()).map(String::from)).collect();
     let jars = v["jars"].as_array().into_iter().flatten().filter_map(|j| j["file"].as_str().map(String::from)).collect();
     let name = v["name"].as_str().unwrap_or(&id).to_string();
     let provides = strings(&v["provides"]).into_iter().map(|p| (p, version.clone())).collect();
@@ -182,10 +189,18 @@ fn quilt(v: &Value) -> Option<(ModMeta, Vec<String>)> {
             }
         }
     }
-    let provides = q["provides"].as_array().into_iter().flatten().map(|p| (p.as_str().map(String::from).unwrap_or_else(|| s(&p["id"])), p["version"].as_str().unwrap_or(&version).to_string())).collect();
+    let provides = q["provides"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|p| (p.as_str().map(String::from).unwrap_or_else(|| s(&p["id"])), p["version"].as_str().unwrap_or(&version).to_string()))
+        .collect();
     let name = q["metadata"]["name"].as_str().unwrap_or(&id).to_string();
     let env = &v["minecraft"]["environment"];
-    Some((ModMeta { name, version, deps, provides, server_only: env == "dedicated_server", mixins: strings(&v["mixin"]), id }, strings(&q["jars"])))
+    Some((
+        ModMeta { name, version, deps, provides, server_only: env == "dedicated_server", mixins: strings(&v["mixin"]), id },
+        strings(&q["jars"]),
+    ))
 }
 
 fn forge(text: &str, jar_version: &str) -> Option<Vec<ModMeta>> {
@@ -334,7 +349,10 @@ pub fn scan(dir: &Path, cache: &Path) -> Vec<(String, Indexed)> {
                     c.iter()
                         .map(|(n, p, size, mtime)| {
                             let info = read_jar(p).unwrap_or(JarInfo { unreadable: true, ..Default::default() });
-                            (n.clone(), Indexed { size: *size, mtime: *mtime, sha1: fsx::hash_file(p, fsx::Algo::Sha1).unwrap_or_default(), info })
+                            (
+                                n.clone(),
+                                Indexed { size: *size, mtime: *mtime, sha1: fsx::hash_file(p, fsx::Algo::Sha1).unwrap_or_default(), info },
+                            )
                         })
                         .collect::<Vec<_>>()
                 })
@@ -368,7 +386,10 @@ pub(crate) mod tests {
     #[test]
     fn nested_and_provides() {
         let inner = jar(&[("fabric.mod.json", br#"{"id":"dentro","version":"1.0"}"#)]);
-        let j = jar(&[("fabric.mod.json", br#"{"id":"fuera","version":"2.0","provides":["alias"],"jars":[{"file":"META-INF/jars/a.jar"}]}"#), ("META-INF/jars/a.jar", &inner)]);
+        let j = jar(&[
+            ("fabric.mod.json", br#"{"id":"fuera","version":"2.0","provides":["alias"],"jars":[{"file":"META-INF/jars/a.jar"}]}"#),
+            ("META-INF/jars/a.jar", &inner),
+        ]);
         let i = read_from(Cursor::new(j), 0);
         let p = i.provided(LoaderKind::Fabric);
         assert_eq!(p, [("fuera", "2.0"), ("alias", "2.0"), ("dentro", "1.0")]);
@@ -384,7 +405,10 @@ pub(crate) mod tests {
     #[test]
     fn neoforge_toml() {
         let t = b"modLoader='javafml'\n[[mods]]\nmodId='jei'\nversion='${file.jarVersion}'\ndisplayName='JEI'\n[[dependencies.jei]]\nmodId='neoforge'\ntype='required'\nversionRange='[21.1,)'\n[[dependencies.jei]]\nmodId='malo'\ntype='incompatible'\nversionRange='(,2.0]'\n";
-        let j = jar(&[("META-INF/neoforge.mods.toml", t), ("META-INF/MANIFEST.MF", b"Manifest-Version: 1.0\r\nImplementation-Version: 19.5\r\n")]);
+        let j = jar(&[
+            ("META-INF/neoforge.mods.toml", t),
+            ("META-INF/MANIFEST.MF", b"Manifest-Version: 1.0\r\nImplementation-Version: 19.5\r\n"),
+        ]);
         let i = read_from(Cursor::new(j), 0);
         let m = &i.mods(LoaderKind::NeoForge)[0];
         assert_eq!((m.version.as_str(), m.deps[1].kind), ("19.5", DepKind::Breaks));

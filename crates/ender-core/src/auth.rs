@@ -55,10 +55,16 @@ impl Accounts {
     }
     fn check(&self, name: &str, except: &str) -> Result<()> {
         if !valid_name(name) {
-            return Err(Error::user(t!("Ese nombre no sirve.", "That name won't work."), t!("Usa de 3 a 16 letras, números o _.", "Use 3 to 16 letters, digits or _.")));
+            return Err(Error::user(
+                t!("Ese nombre no sirve.", "That name won't work."),
+                t!("Usa de 3 a 16 letras, números o _.", "Use 3 to 16 letters, digits or _."),
+            ));
         }
         if self.profiles.iter().any(|p| p.name != except && p.name.eq_ignore_ascii_case(name)) {
-            return Err(Error::user(t!("Ya tienes un perfil llamado {}.", "You already have a profile named {}.", name), t!("Elige otro nombre.", "Pick another name.")));
+            return Err(Error::user(
+                t!("Ya tienes un perfil llamado {}.", "You already have a profile named {}.", name),
+                t!("Elige otro nombre.", "Pick another name."),
+            ));
         }
         Ok(())
     }

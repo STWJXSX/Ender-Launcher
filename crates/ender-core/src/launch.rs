@@ -1,6 +1,5 @@
 //! De una instancia a la orden de Java: descargas, nativos y argumentos.
 use crate::auth::{Accounts, Profile};
-use crate::error::IoCtx;
 use crate::instance::Instance;
 use crate::meta::{self, Platform, VersionJson};
 use crate::net::Download;
@@ -33,7 +32,9 @@ pub fn quiet(c: &mut std::process::Command) -> &mut std::process::Command {
 pub async fn ensure_client(ctx: &Ctx, v: &VersionJson, p: &Progress) -> Result<()> {
     let base = client_id(ctx, &v.id);
     if let Some(a) = v.downloads.as_ref().and_then(|d| d.client.as_ref()) {
-        ctx.http.fetch_all(vec![Download::new(&a.url, ctx.paths.version_jar(&base)).sha1(a.sha1.clone()).size(a.size)], 1, p, false).await?;
+        ctx.http
+            .fetch_all(vec![Download::new(&a.url, ctx.paths.version_jar(&base)).sha1(a.sha1.clone()).size(a.size)], 1, p, false)
+            .await?;
     }
     Ok(())
 }
@@ -73,7 +74,10 @@ pub async fn install(ctx: &Ctx, i: &Instance, p: &Progress, deep: bool) -> Resul
     } else {
         let c = PathBuf::from(&custom);
         if !c.exists() {
-            return Err(Error::user(t!("No existe el Java elegido: {}", "The chosen Java doesn't exist: {}", custom), t!("Elige otro en Rendimiento o vuelve al automático.", "Pick another one in Performance or go back to automatic.")));
+            return Err(Error::user(
+                t!("No existe el Java elegido: {}", "The chosen Java doesn't exist: {}", custom),
+                t!("Elige otro en Rendimiento o vuelve al automático.", "Pick another one in Performance or go back to automatic."),
+            ));
         }
         c
     };
@@ -97,7 +101,11 @@ pub async fn install(ctx: &Ctx, i: &Instance, p: &Progress, deep: bool) -> Resul
         let idx: AssetIndex = fsx::read_json(&f)?;
         for o in idx.objects.values().filter(|o| o.hash.len() == 40) {
             let rel = format!("{}/{}", &o.hash[..2], o.hash);
-            list.push(Download::new(format!("{RESOURCES}/{rel}"), ctx.paths.assets().join("objects").join(rel)).sha1(Some(o.hash.clone())).size(Some(o.size)));
+            list.push(
+                Download::new(format!("{RESOURCES}/{rel}"), ctx.paths.assets().join("objects").join(rel))
+                    .sha1(Some(o.hash.clone()))
+                    .size(Some(o.size)),
+            );
         }
         ctx.http.fetch_all(list, par, p, deep).await?;
         if idx.r#virtual || idx.map_to_resources {
@@ -125,7 +133,9 @@ pub async fn install(ctx: &Ctx, i: &Instance, p: &Progress, deep: bool) -> Resul
         if !ok.exists() || deep {
             for l in libs {
                 if let Some(ex) = l.extract {
-                    fsx::unzip(&root.join(&l.rel), &natives, |n| (!ex.iter().any(|e| n.starts_with(e.as_str())) && !n.starts_with("META-INF/")).then(|| n.to_string()))?;
+                    fsx::unzip(&root.join(&l.rel), &natives, |n| {
+                        (!ex.iter().any(|e| n.starts_with(e.as_str())) && !n.starts_with("META-INF/")).then(|| n.to_string())
+                    })?;
                 }
             }
             fsx::write_atomic(&ok, b"")?;
@@ -163,7 +173,12 @@ pub fn version_id(ctx: &Ctx, i: &Instance) -> String {
     if i.loader.kind == crate::instance::LoaderKind::Vanilla {
         return i.minecraft.clone();
     }
-    let mark = ctx.paths.meta().join("loaders").join(format!("{}-{}-{}.txt", i.loader.kind.id(), fsx::safe_name(&i.minecraft), fsx::safe_name(&i.loader.version)));
+    let mark = ctx.paths.meta().join("loaders").join(format!(
+        "{}-{}-{}.txt",
+        i.loader.kind.id(),
+        fsx::safe_name(&i.minecraft),
+        fsx::safe_name(&i.loader.version)
+    ));
     std::fs::read_to_string(mark).unwrap_or_default()
 }
 pub fn installed(ctx: &Ctx, i: &Instance) -> bool {
@@ -209,7 +224,11 @@ pub fn build(i: &Input) -> Result<Args> {
     let p = &i.platform;
     let sep = p.sep();
     let slash = if p.os == "windows" { "\\" } else { "/" };
-    let mut cp: Vec<String> = meta::libraries(v, p, Path::new("")).into_iter().filter(|l| l.extract.is_none()).map(|l| format!("{}{slash}{}", i.libraries, l.rel.replace('/', slash))).collect();
+    let mut cp: Vec<String> = meta::libraries(v, p, Path::new(""))
+        .into_iter()
+        .filter(|l| l.extract.is_none())
+        .map(|l| format!("{}{slash}{}", i.libraries, l.rel.replace('/', slash)))
+        .collect();
     cp.push(i.client_jar.clone());
     let classpath = cp.join(&sep.to_string());
 
@@ -265,7 +284,10 @@ pub fn build(i: &Input) -> Result<Args> {
             let b = rest[a..].find('}').map(|b| a + b).ok_or_else(|| Error::parse("${", s))?;
             let k = &rest[a + 2..b];
             let val = vars.get(k).ok_or_else(|| {
-                Error::user(t!("La versión usa una variable desconocida: {}.", "This version uses an unknown variable: {}.", k), t!("Actualiza el launcher o elige otra versión.", "Update the launcher or pick another version."))
+                Error::user(
+                    t!("La versión usa una variable desconocida: {}.", "This version uses an unknown variable: {}.", k),
+                    t!("Actualiza el launcher o elige otra versión.", "Update the launcher or pick another version."),
+                )
             })?;
             out += &rest[..a];
             out += val;
@@ -297,7 +319,13 @@ pub fn build(i: &Input) -> Result<Args> {
     let from_json = args.map(|a| meta::eval(&a.jvm, p, &feat)).unwrap_or_default();
     if from_json.is_empty() {
         // Hasta 1.12.2 el JSON no trae argumentos de la JVM.
-        for a in ["-Djava.library.path=${natives_directory}", "-Dminecraft.launcher.brand=${launcher_name}", "-Dminecraft.launcher.version=${launcher_version}", "-cp", "${classpath}"] {
+        for a in [
+            "-Djava.library.path=${natives_directory}",
+            "-Dminecraft.launcher.brand=${launcher_name}",
+            "-Dminecraft.launcher.version=${launcher_version}",
+            "-cp",
+            "${classpath}",
+        ] {
             jvm.push(subst(&a.to_string())?);
         }
     } else {
@@ -382,7 +410,12 @@ pub fn effective_memory(ctx: &Ctx, i: &Instance) -> u32 {
 /// Prepara todo y devuelve el trabajo para el vigilante.
 pub async fn prepare(ctx: &Ctx, i: &Instance, quick: Quick, p: &Progress) -> Result<Job> {
     let acc = Accounts::load(ctx);
-    let profile = acc.get(&i.profile).or(acc.active()).cloned().ok_or_else(|| Error::user(t!("Falta un perfil de jugador.", "A player profile is missing."), t!("Crea uno en Ajustes, Cuentas.", "Create one in Settings, Accounts.")))?;
+    let profile = acc.get(&i.profile).or(acc.active()).cloned().ok_or_else(|| {
+        Error::user(
+            t!("Falta un perfil de jugador.", "A player profile is missing."),
+            t!("Crea uno en Ajustes, Cuentas.", "Create one in Settings, Accounts."),
+        )
+    })?;
     let (v, java) = install(ctx, i, p, false).await?;
     p.check()?;
     crate::skin::deploy(ctx, i, &profile)?;
@@ -414,7 +447,11 @@ pub async fn prepare(ctx: &Ctx, i: &Instance, quick: Quick, p: &Progress) -> Res
     let mut env = o.env.clone();
     if o.discrete_gpu && cfg!(target_os = "linux") {
         if Path::new("/proc/driver/nvidia/version").exists() {
-            env.extend([("__NV_PRIME_RENDER_OFFLOAD".into(), "1".into()), ("__GLX_VENDOR_LIBRARY_NAME".into(), "nvidia".into()), ("__VK_LAYER_NV_optimus".into(), "NVIDIA_only".into())]);
+            env.extend([
+                ("__NV_PRIME_RENDER_OFFLOAD".into(), "1".into()),
+                ("__GLX_VENDOR_LIBRARY_NAME".into(), "nvidia".into()),
+                ("__VK_LAYER_NV_optimus".into(), "NVIDIA_only".into()),
+            ]);
         } else {
             env.insert("DRI_PRIME".into(), "1".into());
         }
@@ -448,7 +485,7 @@ pub async fn prepare(ctx: &Ctx, i: &Instance, quick: Quick, p: &Progress) -> Res
         wrapper,
         pre_launch: o.pre_launch.clone(),
         post_exit: o.post_exit.clone(),
-        launcher: std::env::current_exe().at("exe")?,
+        launcher: crate::paths::exe()?,
         reopen: s.on_exit == "reopen",
     })
 }
@@ -461,10 +498,35 @@ mod tests {
     use super::*;
     use crate::meta::tests::{fixture, linux, windows};
     fn show(v: &VersionJson, platform: Platform, quick: Quick) -> String {
-        let prof = Profile { name: "Jugador".into(), uuid: crate::auth::offline_uuid("Jugador"), skin: String::new(), slim: false, cape: String::new() };
+        let prof = Profile {
+            name: "Jugador".into(),
+            uuid: crate::auth::offline_uuid("Jugador"),
+            skin: String::new(),
+            slim: false,
+            cape: String::new(),
+        };
         let win = platform.os == "windows";
         let r = |s: &str| if win { format!("C:\\E\\{s}") } else { format!("/e/{s}") };
-        let a = build(&Input { version: v, platform, profile: &prof, game_dir: r("game"), assets_root: r("assets"), game_assets: r("virtual"), natives: r("natives"), libraries: r("libraries"), client_jar: r(&format!("{}.jar", v.id)), log_config: Some(r("log.xml")), memory_mb: 4096, user_jvm: vec![], gc: String::new(), width: 0, height: 0, fullscreen: false, quick }).unwrap();
+        let a = build(&Input {
+            version: v,
+            platform,
+            profile: &prof,
+            game_dir: r("game"),
+            assets_root: r("assets"),
+            game_assets: r("virtual"),
+            natives: r("natives"),
+            libraries: r("libraries"),
+            client_jar: r(&format!("{}.jar", v.id)),
+            log_config: Some(r("log.xml")),
+            memory_mb: 4096,
+            user_jvm: vec![],
+            gc: String::new(),
+            width: 0,
+            height: 0,
+            fullscreen: false,
+            quick,
+        })
+        .unwrap();
         let all: Vec<_> = a.jvm.iter().chain([&a.main]).chain(&a.game).cloned().collect();
         assert!(all.iter().all(|x| !x.contains("${")), "{all:?}");
         let sep = if win { ";" } else { ":" };
@@ -476,9 +538,15 @@ mod tests {
             for v in ["1.8.9", "1.12.2", "1.20.1", "26.4.1"] {
                 insta::assert_snapshot!(format!("{v}-{name}"), show(&fixture(&format!("{v}.json")), os.clone(), Quick::None));
             }
-            insta::assert_snapshot!(format!("1.21.1-fabric-{name}"), show(&fixture("fabric-1.21.1.json").inherit(fixture("1.21.1.json")), os.clone(), Quick::None));
+            insta::assert_snapshot!(
+                format!("1.21.1-fabric-{name}"),
+                show(&fixture("fabric-1.21.1.json").inherit(fixture("1.21.1.json")), os.clone(), Quick::None)
+            );
             for (f, base) in [("forge-1.20.1.json", "1.20.1.json"), ("neoforge-1.21.1.json", "1.21.1.json")] {
-                insta::assert_snapshot!(format!("{}-{name}", f.trim_end_matches(".json")), show(&fixture(f).inherit(fixture(base)), os.clone(), Quick::None));
+                insta::assert_snapshot!(
+                    format!("{}-{name}", f.trim_end_matches(".json")),
+                    show(&fixture(f).inherit(fixture(base)), os.clone(), Quick::None)
+                );
             }
         }
     }

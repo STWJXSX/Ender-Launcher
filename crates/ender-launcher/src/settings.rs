@@ -82,8 +82,16 @@ impl Ui {
         g.set_nav_icons(l.nav_icons_only);
         g.set_nav_right(l.nav_right);
         let order = nav_order(&l.nav_order);
-        g.set_nav(list(order.iter().map(|p| g::Cat { id: s(p), label: s(page_name(p)), on: !l.nav_hidden.iter().any(|h| h == p) }).collect()));
-        self.app().set_nav(list(order.iter().filter(|p| !l.nav_hidden.iter().any(|h| h == *p)).map(|p| g::NavItem { id: s(p), label: s(page_name(p)), icon: s(p) }).collect()));
+        g.set_nav(list(
+            order.iter().map(|p| g::Cat { id: s(p), label: s(page_name(p)), on: !l.nav_hidden.iter().any(|h| h == p) }).collect(),
+        ));
+        self.app().set_nav(list(
+            order
+                .iter()
+                .filter(|p| !l.nav_hidden.iter().any(|h| h == *p))
+                .map(|p| g::NavItem { id: s(p), label: s(page_name(p)), icon: s(p) })
+                .collect(),
+        ));
         g.set_hotbar(l.show_hotbar);
         g.set_news(l.show_news);
         g.set_playtime(l.show_playtime);
@@ -221,7 +229,15 @@ impl Ui {
                         c.push(choice(&own, &own, ""));
                     }
                     g.set_java_list(list(c));
-                    g.set_javas(list(v.iter().map(|j| g::Java { path: s(j.path.to_string_lossy()), name: s(format!("Java {} · {} {}", j.major, j.vendor, j.version)), managed: j.path.starts_with(&root) }).collect()));
+                    g.set_javas(list(
+                        v.iter()
+                            .map(|j| g::Java {
+                                path: s(j.path.to_string_lossy()),
+                                name: s(format!("Java {} · {} {}", j.major, j.vendor, j.version)),
+                                managed: j.path.starts_with(&root),
+                            })
+                            .collect(),
+                    ));
                     g.set_javas_busy(false);
                 });
             }
@@ -239,7 +255,9 @@ impl Ui {
                         _ => t!("Caché", "Cache"),
                     };
                     let g = u.cfgg();
-                    g.set_usage(list(v.iter().map(|(id, n)| g::Usage { id: s(id), label: s(name(id)), size: s(fsx::human(*n)), clean: false }).collect()));
+                    g.set_usage(list(
+                        v.iter().map(|(id, n)| g::Usage { id: s(id), label: s(name(id)), size: s(fsx::human(*n)), clean: false }).collect(),
+                    ));
                     g.set_usage_busy(false);
                 });
             }
@@ -255,16 +273,26 @@ impl Ui {
                 u.toast(0, t!("No sobra nada.", "There's nothing to clean."), "");
                 return;
             }
-            u.confirm(t!("¿Liberar {}?", "Free up {}?", fsx::human(n)), t!("Se borran versiones, mods y miniaturas que ninguna instancia usa. Tus mundos no se tocan.", "Versions, mods and thumbnails no instance uses are deleted. Your worlds are untouched."), vec![], &t!("Limpiar", "Clean up"), false, |u| {
-                let (u, v) = (u.clone(), u.clone());
-                u.go(async move {
-                    let r = v.disk(storage::clean).await;
-                    if let Some(n) = v.ok(r) {
-                        v.toast(0, t!("{} liberados.", "{} freed.", fsx::human(n)), "");
-                    }
-                    v.settings_load("data");
-                });
-            });
+            u.confirm(
+                t!("¿Liberar {}?", "Free up {}?", fsx::human(n)),
+                t!(
+                    "Se borran versiones, mods y miniaturas que ninguna instancia usa. Tus mundos no se tocan.",
+                    "Versions, mods and thumbnails no instance uses are deleted. Your worlds are untouched."
+                ),
+                vec![],
+                &t!("Limpiar", "Clean up"),
+                false,
+                |u| {
+                    let (u, v) = (u.clone(), u.clone());
+                    u.go(async move {
+                        let r = v.disk(storage::clean).await;
+                        if let Some(n) = v.ok(r) {
+                            v.toast(0, t!("{} liberados.", "{} freed.", fsx::human(n)), "");
+                        }
+                        v.settings_load("data");
+                    });
+                },
+            );
         });
     }
     pub fn data_move(self: &Rc<Self>) {
@@ -275,17 +303,28 @@ impl Ui {
         self.pick(Pick::Folder, &[], |u, f| {
             let to = f[0].join("ender-launcher");
             let show = to.display().to_string();
-            u.confirm(t!("¿Mover los datos?", "Move the data?"), t!("Se copian a {} y el launcher se reinicia. La carpeta antigua queda intacta para que la borres tú.", "They're copied to {} and the launcher restarts. The old folder stays as is for you to delete.", show), vec![], &t!("Mover", "Move"), false, move |u| {
-                u.task(
-                    "move",
-                    t!("Mover los datos", "Move the data"),
-                    move |ctx, _| {
-                        let to = to.clone();
-                        Box::pin(ender_core::blocking(move || ctx.paths.move_data(&to).map(|()| String::new())))
-                    },
-                    |_, _| crate::restart(),
-                );
-            });
+            u.confirm(
+                t!("¿Mover los datos?", "Move the data?"),
+                t!(
+                    "Se copian a {} y el launcher se reinicia. La carpeta antigua queda intacta para que la borres tú.",
+                    "They're copied to {} and the launcher restarts. The old folder stays as is for you to delete.",
+                    show
+                ),
+                vec![],
+                &t!("Mover", "Move"),
+                false,
+                move |u| {
+                    u.task(
+                        "move",
+                        t!("Mover los datos", "Move the data"),
+                        move |ctx, _| {
+                            let to = to.clone();
+                            Box::pin(ender_core::blocking(move || ctx.paths.move_data(&to).map(|()| String::new())))
+                        },
+                        |_, _| crate::restart(),
+                    );
+                },
+            );
         });
     }
     pub fn settings_file(self: &Rc<Self>, save: bool) {
@@ -314,7 +353,11 @@ impl Ui {
             u.go(async move {
                 let q = p.clone();
                 let Some(j) = v.disk(move |_| java::probe(&q)).await else {
-                    v.toast(1, t!("Eso no es un Java que funcione.", "That isn't a working Java."), t!("Elige el ejecutable java dentro de su carpeta bin.", "Pick the java executable inside its bin folder."));
+                    v.toast(
+                        1,
+                        t!("Eso no es un Java que funcione.", "That isn't a working Java."),
+                        t!("Elige el ejecutable java dentro de su carpeta bin.", "Pick the java executable inside its bin folder."),
+                    );
                     return;
                 };
                 let p = p.to_string_lossy().into_owned();
@@ -375,7 +418,13 @@ impl Ui {
         let g = self.cfgg();
         let v: Vec<g::Token> = theme::TOKENS
             .iter()
-            .map(|k| g::Token { id: s(k), label: s(token_name(k)), hex: s(theme::to_hex(t.get(k))), value: color(t.get(k)), low: low.iter().any(|l| l.0.split(" / ").next() == Some(k)) })
+            .map(|k| g::Token {
+                id: s(k),
+                label: s(token_name(k)),
+                hex: s(theme::to_hex(t.get(k))),
+                value: color(t.get(k)),
+                low: low.iter().any(|l| l.0.split(" / ").next() == Some(k)),
+            })
             .collect();
         if all {
             g.set_tokens(list(v));
@@ -450,18 +499,35 @@ impl Ui {
     }
     pub fn theme_delete(self: &Rc<Self>, id: &str) {
         let id = id.to_string();
-        self.confirm(t!("¿Borrar este tema?", "Delete this theme?"), t!("Irá a la papelera.", "It goes to the trash."), vec![], &t!("Borrar", "Delete"), true, move |u| {
-            let r = fsx::trash(&u.ctx.paths.themes().join(format!("{}.toml", fsx::safe_name(&id))));
-            u.ok(r);
-            u.set("look.theme", "end");
-        });
+        self.confirm(
+            t!("¿Borrar este tema?", "Delete this theme?"),
+            t!("Irá a la papelera.", "It goes to the trash."),
+            vec![],
+            &t!("Borrar", "Delete"),
+            true,
+            move |u| {
+                let r = fsx::trash(&u.ctx.paths.themes().join(format!("{}.toml", fsx::safe_name(&id))));
+                u.ok(r);
+                u.set("look.theme", "end");
+            },
+        );
     }
 
     // --- Perfiles ----------------------------------------------------------------------
 
     pub fn push_profiles(self: &Rc<Self>) {
         let a = auth::Accounts::load(&self.ctx);
-        self.libg().set_profiles(list(a.profiles.iter().map(|p| g::Profile { name: s(&p.name), uuid: s(&p.uuid), face: to_image(&skin::face(&skin::load(&self.ctx, &p.skin))), on: p.name == a.active }).collect()));
+        self.libg().set_profiles(list(
+            a.profiles
+                .iter()
+                .map(|p| g::Profile {
+                    name: s(&p.name),
+                    uuid: s(&p.uuid),
+                    face: to_image(&skin::face(&skin::load(&self.ctx, &p.skin))),
+                    on: p.name == a.active,
+                })
+                .collect(),
+        ));
     }
     pub fn profile_use(self: &Rc<Self>, name: &str) {
         let mut a = auth::Accounts::load(&self.ctx);
@@ -487,17 +553,37 @@ impl Ui {
             }
         }
         let old = name.to_string();
-        self.prompt(t!("Cambiar nombre", "Rename"), t!("El juego te tratará como a otro jugador: inventario y logros de cada mundo van con el nombre.", "The game will treat you as a different player: each world's inventory and advancements follow the name."), t!("Nombre de jugador", "Player name"), name, &t!("Cambiar", "Change"), move |u| run(u, old));
+        self.prompt(
+            t!("Cambiar nombre", "Rename"),
+            t!(
+                "El juego te tratará como a otro jugador: inventario y logros de cada mundo van con el nombre.",
+                "The game will treat you as a different player: each world's inventory and advancements follow the name."
+            ),
+            t!("Nombre de jugador", "Player name"),
+            name,
+            &t!("Cambiar", "Change"),
+            move |u| run(u, old),
+        );
     }
     pub fn profile_delete(self: &Rc<Self>, name: &str) {
         let name = name.to_string();
-        self.confirm(t!("¿Borrar el perfil {}?", "Delete the profile {}?", name), t!("Los mundos no se tocan. Si lo creas otra vez con el mismo nombre, recuperas tu inventario.", "Worlds are untouched. Create it again with the same name to get your inventory back."), vec![], &t!("Borrar", "Delete"), true, move |u| {
-            let mut a = auth::Accounts::load(&u.ctx);
-            a.remove(&name);
-            let r = a.save(&u.ctx);
-            u.ok(r);
-            u.after_profile();
-        });
+        self.confirm(
+            t!("¿Borrar el perfil {}?", "Delete the profile {}?", name),
+            t!(
+                "Los mundos no se tocan. Si lo creas otra vez con el mismo nombre, recuperas tu inventario.",
+                "Worlds are untouched. Create it again with the same name to get your inventory back."
+            ),
+            vec![],
+            &t!("Borrar", "Delete"),
+            true,
+            move |u| {
+                let mut a = auth::Accounts::load(&u.ctx);
+                a.remove(&name);
+                let r = a.save(&u.ctx);
+                u.ok(r);
+                u.after_profile();
+            },
+        );
     }
 
     // --- Paleta --------------------------------------------------------------------------
@@ -543,7 +629,9 @@ impl Ui {
         v.truncate(8);
         let a = self.app();
         a.set_palette_at(0);
-        a.set_palette(list(v.iter().map(|x| g::Pal { cmd: s(&x.0), arg: s(&x.1), label: s(&x.3), detail: s(&x.4), icon: x.5.into() }).collect()));
+        a.set_palette(list(
+            v.iter().map(|x| g::Pal { cmd: s(&x.0), arg: s(&x.1), label: s(&x.3), detail: s(&x.4), icon: x.5.into() }).collect(),
+        ));
         self.cfg.borrow_mut().palette = v.into_iter().map(|x| (x.0, x.1, x.2)).collect();
     }
     pub fn palette_run(self: &Rc<Self>, n: &str) {
@@ -585,5 +673,15 @@ fn setting_names() -> Vec<String> {
 }
 fn theme_row(t: &Theme) -> g::Theme {
     let v = |k: &str| color(t.get(k));
-    g::Theme { id: s(&t.id), name: s(&t.name), bg: v("bg"), panel: v("panel"), raised: v("raised"), text: v("text"), accent: v("accent"), action: v("action"), own: !t.is_builtin() }
+    g::Theme {
+        id: s(&t.id),
+        name: s(&t.name),
+        bg: v("bg"),
+        panel: v("panel"),
+        raised: v("raised"),
+        text: v("text"),
+        accent: v("accent"),
+        action: v("action"),
+        own: !t.is_builtin(),
+    }
 }

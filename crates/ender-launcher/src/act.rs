@@ -172,7 +172,13 @@ pub fn act(u: &Rc<Ui>, cmd: &str, a: &str, b: &str) {
         "picked.off" => u.set_enabled(u.picked(), Some(false)),
         "picked.remove" => u.remove_items(u.picked()),
         "picked.none" => u.picked_none(),
-        "list.menu" => u.menu(b, vec![("list.text", "", t!("Copiar lista como texto", "Copy list as text"), "copy", false), ("list.md", "", t!("Copiar lista como Markdown", "Copy list as Markdown"), "copy", false)]),
+        "list.menu" => u.menu(
+            b,
+            vec![
+                ("list.text", "", t!("Copiar lista como texto", "Copy list as text"), "copy", false),
+                ("list.md", "", t!("Copiar lista como Markdown", "Copy list as Markdown"), "copy", false),
+            ],
+        ),
         "list.text" => u.export_list(false),
         "list.md" => u.export_list(true),
         "mods.check" => u.check_updates(),
@@ -444,7 +450,11 @@ mod tests {
     use std::collections::BTreeSet;
     fn sources(dir: &str, ext: &str) -> String {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(dir);
-        ender_core::fsx::walk(&root).iter().filter(|p| p.extension().is_some_and(|e| e == ext)).map(|p| std::fs::read_to_string(p).unwrap()).collect()
+        ender_core::fsx::walk(&root)
+            .iter()
+            .filter(|p| p.extension().is_some_and(|e| e == ext))
+            .map(|p| std::fs::read_to_string(p).unwrap())
+            .collect()
     }
     /// Ningún botón sin efecto: toda orden que sale de la interfaz tiene su rama aquí.
     #[test]
