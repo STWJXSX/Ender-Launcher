@@ -1,3 +1,27 @@
-/target
-/dist
+# Compilaciones de Cargo y paquetes de distribución
+/target/
+/dist/
+/portable/
 *.part
+*.snap.new
+
+# Datos locales del launcher
+/data/
+/portable.txt
+*.log
+
+# Configuración privada y certificados de firma
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+
+# Editores y sistema
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+__pycache__/

@@ -228,7 +228,8 @@ mod tests {
             assert!(m.iter().any(|r| r.0 == id), "{text}: {m:?}");
         }
         assert!(match_rules("todo bien\n7f00 /usr/lib/libgallium-26.so").is_empty());
-        assert_eq!(match_rules("HARD_DEP_NO_CANDIDATE jei 19.76 {depends mezz_config @")[0].2[0], "Falta una dependencia: mezz_config");
+        let title = &match_rules("HARD_DEP_NO_CANDIDATE jei 19.76 {depends mezz_config @")[0].2[0];
+        assert!(matches!(title.as_str(), "Falta una dependencia: mezz_config" | "A dependency is missing: mezz_config"), "{title}");
         assert!(match_rules("Mixin apply for mod sodium failed x")[0].2[0].contains("sodium"));
     }
     #[test]

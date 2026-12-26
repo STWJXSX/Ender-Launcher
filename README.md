@@ -2,6 +2,8 @@
 
 Launcher de Minecraft: Java Edition para Linux y Windows. Un solo ejecutable nativo, sin navegador dentro.
 
+[Instalar en Windows](#windows) · [Instalar en Linux](#linux) · [Última versión](https://github.com/STWJXSX/Ender-Launcher/releases/latest)
+
 ![Pantalla Jugar](docs/jugar.png)
 
 - **Instancias** de Vanilla, Fabric, Quilt, NeoForge y Forge, cada una con sus mods, mundos, memoria y Java. El Java que pide cada versión se descarga solo.
@@ -14,17 +16,58 @@ Launcher de Minecraft: Java Edition para Linux y Windows. Un solo ejecutable nat
 
 ## Instalar
 
-Los paquetes los genera la integración continua con cada etiqueta `v*`.
+**[Descargar Ender Launcher 0.1.0](https://github.com/STWJXSX/Ender-Launcher/releases/tag/0.1.0)** · Windows y Linux de 64 bits (x86-64)
 
-| Sistema | Fichero |
-|---|---|
-| Linux | `.AppImage`, o `.tar.gz` con `install.sh` (sin root) |
-| Arch y derivadas | `cd packaging/linux && makepkg -si` |
-| Windows | `…-setup.exe` (sin administrador) o `…-portable.zip` |
+Esta versión inicia una nueva numeración para el launcher escrito en Rust. Si vienes de la 1.4.0, guarda una copia de tus mundos e instancias antes de cambiar de versión. Las descargas «Source code» contienen el código fuente.
 
-**Windows avisará** con SmartScreen, porque el ejecutable no está firmado. Pulsa «Más información» y «Ejecutar de todas formas» solo si lo descargaste de un sitio de confianza; las sumas están en `SHA256SUMS`.
+### Windows
 
-**Portátil:** con un fichero `portable.txt` junto al ejecutable, todo se guarda en `data/`.
+1. Descarga el [instalador para Windows](https://github.com/STWJXSX/Ender-Launcher/releases/download/0.1.0/ender-launcher-0.1.0-windows-x86_64-setup.exe).
+2. Abre el archivo y sigue el asistente. Se instala para tu usuario y no requiere permisos de administrador.
+3. Abre **Ender Launcher** desde el menú Inicio.
+
+El instalador no está firmado y Windows puede mostrar un aviso de SmartScreen. Comprueba el origen y la suma SHA-256 antes de ejecutarlo.
+
+**Versión portátil.** Descarga el [ZIP para Windows](https://github.com/STWJXSX/Ender-Launcher/releases/download/0.1.0/ender-launcher-0.1.0-windows-x86_64-portable.zip), extrae todo en una carpeta donde puedas escribir y abre `ender-launcher.exe`. Conserva `portable.txt` junto al ejecutable para que los datos se guarden en `data/`.
+
+### Linux
+
+Ambos paquetes de esta versión requieren **glibc 2.43 o posterior**. Comprueba tu versión con `getconf GNU_LIBC_VERSION`. Si es anterior, puedes [compilar desde el código fuente](#compilar).
+
+**AppImage.** Descarga la [AppImage](https://github.com/STWJXSX/Ender-Launcher/releases/download/0.1.0/ender-launcher-0.1.0-linux-x86_64.AppImage) y abre una terminal en la carpeta de descarga.
+
+```sh
+chmod +x ender-launcher-0.1.0-linux-x86_64.AppImage
+./ender-launcher-0.1.0-linux-x86_64.AppImage
+```
+
+**Instalación en el menú de aplicaciones.** Descarga el [paquete tar.gz](https://github.com/STWJXSX/Ender-Launcher/releases/download/0.1.0/ender-launcher-0.1.0-linux-x86_64.tar.gz) y ejecuta estos comandos desde la carpeta de descarga. Esta opción también sirve si la AppImage da un error de FUSE.
+
+```sh
+tar -xzf ender-launcher-0.1.0-linux-x86_64.tar.gz
+cd ender-launcher-0.1.0-linux-x86_64
+./install.sh
+```
+
+Abre **Ender Launcher** desde el menú o ejecuta `~/.local/bin/ender-launcher`. La instalación es para tu usuario y no requiere `sudo`.
+
+En Arch y derivadas también puedes ejecutar `cd packaging/linux && makepkg -si` desde la raíz del repositorio.
+
+### Verificar la descarga
+
+Compara el resultado con la línea del mismo archivo en [SHA256SUMS](https://github.com/STWJXSX/Ender-Launcher/releases/download/0.1.0/SHA256SUMS). Sustituye el nombre si has elegido otro paquete.
+
+**PowerShell**
+
+```powershell
+Get-FileHash .\ender-launcher-0.1.0-windows-x86_64-setup.exe -Algorithm SHA256
+```
+
+**Linux**
+
+```sh
+sha256sum ender-launcher-0.1.0-linux-x86_64.AppImage
+```
 
 ## Jugar
 
