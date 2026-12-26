@@ -48,13 +48,13 @@ Medido en Linux con la compilación final, a 1180×720, dentro de un escritorio 
 
 | | Objetivo | Medido |
 |---|---|---|
-| RAM en reposo | ≤ 70 MB | @RAM@ |
-| RAM del vigilante | ≤ 8 MB | @WATCH@ |
-| CPU en reposo | 0 % | @CPU@ |
-| Hasta ver la ventana | ≤ 400 ms | @OPEN@ |
-| Tamaño del binario | ≤ 25 MB | @SIZE@ |
+| RAM en reposo | ≤ 70 MB | 41 MB |
+| RAM del vigilante | ≤ 8 MB | 8,5 MB (5,1 sin contar lo compartido): **no llega**, por poco |
+| CPU en reposo | 0 % | 0 % en 15 s |
+| Hasta ver la ventana | ≤ 400 ms | unos 40 ms |
+| Tamaño del binario | ≤ 25 MB | 26,8 MB: **no llega**, por poco |
 
-En Windows no se ha medido.
+En Windows no se ha medido. Los paquetes comprimidos ocupan unos 12 MB.
 
 ## Compilar
 

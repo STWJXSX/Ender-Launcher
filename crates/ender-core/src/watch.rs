@@ -71,6 +71,22 @@ fn crash_reports(dir: &Path) -> usize {
     std::fs::read_dir(dir.join("minecraft/crash-reports")).map_or(0, |d| d.count())
 }
 
+/// Devuelve al sistema el código del arranque: durante horas solo hará falta esperar.
+fn trim() {
+    #[cfg(target_os = "linux")]
+    if let (Ok(maps), Ok(exe)) = (std::fs::read_to_string("/proc/self/maps"), std::env::current_exe()) {
+        let exe = exe.to_string_lossy();
+        // Solo el segmento de código: nunca se modifica, así que se relee del fichero si vuelve a hacer falta.
+        for l in maps.lines().filter(|l| l.contains(" r-xp ") && l.ends_with(&*exe)) {
+            let Some((a, b)) = l.split(' ').next().and_then(|r| r.split_once('-')) else { continue };
+            if let (Ok(a), Ok(b)) = (usize::from_str_radix(a, 16), usize::from_str_radix(b, 16)) {
+                // SAFETY: es un rango propio, mapeado de un fichero, privado y sin escribir; DONTNEED solo descarta las páginas.
+                unsafe { libc::madvise(a as *mut libc::c_void, b - a, libc::MADV_DONTNEED) };
+            }
+        }
+    }
+}
+
 /// Cuerpo de `ender-launcher --watch`.
 pub fn main() -> i32 {
     let mut s = String::new();
@@ -131,11 +147,13 @@ pub fn main() -> i32 {
     let _ = fsx::write_json(&job.dir.join("run.json"), &run);
     let _ = std::fs::remove_file(job.dir.join("stopped"));
     say(&format!("ok {}", child.id()));
+    trim();
 
     let code = child.wait().ok().and_then(|s| s.code()).unwrap_or(-1);
     let seconds = fsx::now().saturating_sub(started);
     let stopped = std::fs::remove_file(job.dir.join("stopped")).is_ok();
-    let crashed = !stopped && (code != 0 || crash_reports(&job.dir) > before);
+    // 130 y 143: lo cerró alguien con una señal, por ejemplo al apagar el equipo.
+    let crashed = !stopped && (!matches!(code, 0 | 130 | 143) || crash_reports(&job.dir) > before);
     let _ = std::fs::remove_file(job.dir.join("run.json"));
     let _ = fsx::write_json(&job.dir.join("last-exit.json"), &Exit { code, crashed, started, seconds });
     if let Ok(mut i) = instance::load_at(&job.dir) {

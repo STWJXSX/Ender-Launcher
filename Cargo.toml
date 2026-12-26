@@ -17,7 +17,7 @@ toml = "1.2"
 
 # Por tamaño en general; en velocidad solo lo que pinta, descomprime o calcula hashes.
 [profile.release]
-opt-level = "s"
+opt-level = "z"
 lto = "fat"
 codegen-units = 1
 strip = true

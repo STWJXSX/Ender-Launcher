@@ -32,3 +32,5 @@ Lo que `ENDER-LAUNCHER.md` dejaba abierto, o donde la realidad obligó a otra co
 - La búsqueda de registros SRV de los servidores solo funciona en Linux. En Windows hay que indicar el puerto si el servidor usa SRV.
 - Hay una instancia por carpeta de datos: abrir otra vez el launcher trae la ventana que ya existe.
 - Dentro de un AppImage, el vigilante y los accesos directos usan la ruta del AppImage y no la interna, que desaparece al desmontarse.
+- La compilación final optimiza por tamaño (`opt-level = "z"`), salvo lo que pinta, descomprime y calcula hashes. Con velocidad en todo, el binario pasaba de 37 MB sin que se notara al usarlo.
+- Que el sistema cierre el juego con una señal (códigos 130 y 143), por ejemplo al apagar el equipo, no cuenta como fallo.
