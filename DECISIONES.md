@@ -34,3 +34,7 @@ Lo que `ENDER-LAUNCHER.md` dejaba abierto, o donde la realidad obligó a otra co
 - Dentro de un AppImage, el vigilante y los accesos directos usan la ruta del AppImage y no la interna, que desaparece al desmontarse.
 - La compilación final optimiza por tamaño (`opt-level = "z"`), salvo lo que pinta, descomprime y calcula hashes. Con velocidad en todo, el binario pasaba de 37 MB sin que se notara al usarlo.
 - Que el sistema cierre el juego con una señal (códigos 130 y 143), por ejemplo al apagar el equipo, no cuenta como fallo.
+
+## Licencias
+- **Slint:** licencia gratuita (Royalty-free 2.0), porque el launcher es gratis. A cambio hay que mostrar su insignia: está en Ajustes, Acerca de, y no se puede quitar.
+- La licencia del propio proyecto sigue sin elegir, por eso no hay `LICENSE`.

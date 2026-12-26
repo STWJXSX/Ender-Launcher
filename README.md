@@ -82,6 +82,6 @@ Sin telemetría. Solo se conecta a Mojang, los loaders, Modrinth, los servidores
 
 ## Créditos
 
-Fuentes Jersey 10 y Atkinson Hyperlegible Next, con licencia OFL. Interfaz hecha con [Slint](https://slint.dev).
+Fuentes Jersey 10 y Atkinson Hyperlegible Next, con licencia OFL. Interfaz hecha con [Slint](https://slint.dev), con su licencia gratuita (Royalty-free 2.0).
 
 No es un producto oficial de Minecraft. No está aprobado por Mojang ni Microsoft, ni asociado a ellos.
