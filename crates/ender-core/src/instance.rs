@@ -1,5 +1,4 @@
 //! Instancias: una carpeta con su `instance.toml` y su `minecraft/`.
-use crate::error::IoCtx;
 use crate::{Ctx, Error, Result, fsx, t};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -298,6 +297,7 @@ pub fn shortcut(ctx: &Ctx, id: &str) -> Result<PathBuf> {
     )?;
     #[cfg(unix)]
     {
+        use crate::error::IoCtx;
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&f, std::fs::Permissions::from_mode(0o755)).at(&f)?;
     }
