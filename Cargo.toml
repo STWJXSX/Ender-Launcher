@@ -15,12 +15,38 @@ tokio-util = "0.7"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 toml = "1.2"
 
+# Por tamaño en general; en velocidad solo lo que pinta, descomprime o calcula hashes.
 [profile.release]
-opt-level = 3
+opt-level = "s"
 lto = "fat"
 codegen-units = 1
 strip = true
 panic = "abort"
+
+[profile.release.package.i-slint-renderer-software]
+opt-level = 3
+[profile.release.package.i-slint-core]
+opt-level = 3
+[profile.release.package.swash]
+opt-level = 3
+[profile.release.package.image]
+opt-level = 3
+[profile.release.package.png]
+opt-level = 3
+[profile.release.package.zune-jpeg]
+opt-level = 3
+[profile.release.package.image-webp]
+opt-level = 3
+[profile.release.package.fdeflate]
+opt-level = 3
+[profile.release.package.zlib-rs]
+opt-level = 3
+[profile.release.package.sha1]
+opt-level = 3
+[profile.release.package.sha2]
+opt-level = 3
+[profile.release.package.resvg]
+opt-level = 3
 
 # Release rápido para iterar en las pruebas reales
 [profile.quick]

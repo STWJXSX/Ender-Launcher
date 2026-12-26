@@ -58,6 +58,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if a[0] != "run" {
         return Ok(());
     }
+    // Si no, se leería la marca de la partida anterior.
+    let _ = std::fs::remove_file(i.game_dir(&ctx).join("logs/latest.log"));
     let pid = watch::spawn(&job)?;
     let t = Instant::now();
     let marks = ["Sound engine started", "OpenAL initialized", "SoundSystem", "Starting up SoundSystem", "Narrator library"];

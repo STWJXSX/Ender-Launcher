@@ -96,12 +96,10 @@ pub fn face(im: &RgbaImage) -> RgbaImage {
 
 /// Deja la skin donde CustomSkinLoader la lee, con la carpeta local por delante de internet.
 pub fn deploy(ctx: &Ctx, i: &Instance, p: &Profile) -> Result<()> {
-    if p.skin.is_empty() && p.cape.is_empty() {
-        return Ok(());
-    }
+    // Desde la 15 el mod se presenta como «customskinloader-bootstrap».
     let has = crate::content::scan_mods(ctx, i)
         .iter()
-        .any(|(f, x)| !f.ends_with(".disabled") && x.info.first().is_some_and(|m| m.id.eq_ignore_ascii_case("customskinloader")));
+        .any(|(f, x)| !f.ends_with(".disabled") && x.info.first().is_some_and(|m| m.id.to_lowercase().starts_with("customskinloader")));
     if !has {
         return Ok(());
     }
@@ -113,6 +111,9 @@ pub fn deploy(ctx: &Ctx, i: &Instance, p: &Profile) -> Result<()> {
         } else {
             fsx::write_atomic(&to, &fsx::read(&fsx::safe_join(&ctx.paths.skins(), file)?)?)?;
         }
+    }
+    if p.skin.is_empty() && p.cape.is_empty() {
+        return Ok(());
     }
     let cfg = root.join("CustomSkinLoader.json");
     let mut v: serde_json::Value = fsx::read_json(&cfg).unwrap_or_else(|_| serde_json::json!({ "loadlist": [{ "name": "Mojang", "type": "MojangAPI", "apiRoot": "https://api.mojang.com/", "sessionRoot": "https://sessionserver.mojang.com/" }] }));
@@ -238,6 +239,33 @@ pub fn export(ctx: &Ctx, name: &str, to: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn deploys_and_removes() {
+        let (_d, c) = crate::instance::tests::ctx();
+        let i = crate::instance::create(
+            &c,
+            Instance {
+                name: "a".into(),
+                minecraft: "1.21.1".into(),
+                loader: crate::instance::Loader { kind: crate::instance::LoaderKind::Fabric, version: "0.20.1".into() },
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        std::fs::create_dir_all(i.mods_dir(&c)).unwrap();
+        let mut z = zip::ZipWriter::new(std::fs::File::create(i.mods_dir(&c).join("csl.jar")).unwrap());
+        z.start_file("fabric.mod.json", zip::write::SimpleFileOptions::default()).unwrap();
+        std::io::Write::write_all(&mut z, br#"{"schemaVersion":1,"id":"customskinloader-bootstrap","version":"15.2"}"#).unwrap();
+        z.finish().unwrap();
+        fsx::write_atomic(&c.paths.skins().join("s.png"), DEFAULT).unwrap();
+        let mut p = Profile { name: "Ana".into(), skin: "s.png".into(), ..Default::default() };
+        let f = i.game_dir(&c).join("CustomSkinLoader/LocalSkin/skins/Ana.png");
+        deploy(&c, &i, &p).unwrap();
+        assert!(f.exists() && i.game_dir(&c).join("CustomSkinLoader/CustomSkinLoader.json").exists());
+        p.skin.clear();
+        deploy(&c, &i, &p).unwrap();
+        assert!(!f.exists());
+    }
     #[test]
     fn sizes_and_render() {
         let png = |w, h| {
